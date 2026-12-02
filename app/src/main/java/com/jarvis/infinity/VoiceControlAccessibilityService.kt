@@ -20,21 +20,22 @@ class VoiceControlAccessibilityService : AccessibilityService() {
     fun performVoiceCommand(raw: String): Boolean {
         val command = raw.trim().lowercase()
         return when {
-            command in listOf("back", "go back", "पीछे जाओ", "वापस") -> performGlobalAction(GLOBAL_ACTION_BACK)
-            command in listOf("home", "go home", "होम") -> performGlobalAction(GLOBAL_ACTION_HOME)
-            command in listOf("recent apps", "show recent apps", "recents") -> performGlobalAction(GLOBAL_ACTION_RECENTS)
-            command in listOf("notifications", "show notifications") -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-            command in listOf("quick settings", "open quick settings") -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+            command in listOf("back", "go back", "go back one page", "पीछे जाओ", "वापस", "पीछे") -> performGlobalAction(GLOBAL_ACTION_BACK)
+            command in listOf("home", "go home", "go to home screen", "होम", "होम स्क्रीन") -> performGlobalAction(GLOBAL_ACTION_HOME)
+            command in listOf("recent apps", "show recent apps", "open recent apps", "recents", "हाल के ऐप") -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+            command in listOf("notifications", "show notifications", "open notifications", "सूचनाएं खोलो") -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+            command in listOf("quick settings", "open quick settings", "show quick settings", "क्विक सेटिंग्स") -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
             command in listOf("lock screen", "lock phone") && Build.VERSION.SDK_INT >= 28 -> performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
             command in listOf("screenshot", "take screenshot") && Build.VERSION.SDK_INT >= 28 -> performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
-            command == "scroll down" -> scroll(true)
-            command == "scroll up" -> scroll(false)
+            command in listOf("scroll down", "page down", "नीचे स्क्रॉल") -> scroll(true)
+            command in listOf("scroll up", "page up", "ऊपर स्क्रॉल") -> scroll(false)
             command.startsWith("tap ") || command.startsWith("click ") -> clickText(command.substringAfter(" ").trim())
             command.startsWith("type ") -> typeText(raw.trim().substringAfter(" ").trim())
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
-            command in listOf("volume up", "increase volume") -> adjustVolume(AudioManager.ADJUST_RAISE)
-            command in listOf("volume down", "decrease volume") -> adjustVolume(AudioManager.ADJUST_LOWER)
-            command in listOf("mute", "mute volume") -> adjustVolume(AudioManager.ADJUST_MUTE)
+            command in listOf("volume up", "increase volume", "turn volume up", "आवाज बढ़ाओ") -> adjustVolume(AudioManager.ADJUST_RAISE)
+            command in listOf("volume down", "decrease volume", "turn volume down", "आवाज कम करो") -> adjustVolume(AudioManager.ADJUST_LOWER)
+            command in listOf("mute", "mute volume", "आवाज बंद करो")
+            command in listOf("unmute", "आवाज चालू करो") -> adjustVolume(AudioManager.ADJUST_UNMUTE) -> adjustVolume(AudioManager.ADJUST_MUTE)
             else -> false
         }
     }
