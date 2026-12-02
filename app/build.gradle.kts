@@ -1,4 +1,4 @@
-plugins {
+import java.net.URL\n\nplugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
@@ -27,7 +27,7 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.2")
     implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
     implementation("com.google.mlkit:face-detection:16.1.7")
-    implementation("com.google.mediapipe:tasks-vision:latest.release")
+    implementation("com.google.mediapipe:tasks-vision:0.10.21")
 }
 
 // Download the official hand landmark model before packaging the app.
@@ -38,7 +38,7 @@ val downloadHandLandmarkerModel by tasks.registering {
         val modelFile = handLandmarkerModel.asFile
         if (!modelFile.exists() || modelFile.length() < 1_000_000L) {
             modelFile.parentFile.mkdirs()
-            java.net.URL("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task").openStream().use { input ->
+            URL("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task").openStream().use { input ->
                 modelFile.outputStream().use { output -> input.copyTo(output) }
             }
         }
