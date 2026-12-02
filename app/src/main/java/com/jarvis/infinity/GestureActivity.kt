@@ -31,6 +31,7 @@ class GestureActivity : ComponentActivity() {
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private var lastGesture = ""
     private var lastGestureAt = 0L
+    private var backgroundStarted = false
     private val faceDetector by lazy {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
             .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
@@ -71,11 +72,28 @@ class GestureActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setPadding(8, 8, 8, 8)
         }
+        val background = Button(this).apply {
+            text = "RUN GESTURES IN BACKGROUND"
+            setOnClickListener {
+                try {
+                    ProcessCameraProvider.getInstance(this@GestureActivity).get().unbindAll()
+                    backgroundStarted = true
+                    val serviceIntent = Intent(this@GestureActivity, GestureBackgroundService::class.java)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(serviceIntent)
+                    else startService(serviceIntent)
+                    status.text = "Background gesture mode started. Notification se Stop kar sakte hain."
+                    finish()
+                } catch (e: Exception) {
+                    status.text = "Background gesture start nahi hua: " + (e.message ?: "error")
+                }
+            }
+        }
         val close = Button(this).apply { text = "CLOSE GESTURE MODE"; setOnClickListener { finish() } }
         root.addView(title)
         root.addView(previewView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(status)
         root.addView(detail)
+        root.addView(background)
         root.addView(close)
         setContentView(root)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -174,7 +192,9 @@ class GestureActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        try { ProcessCameraProvider.getInstance(this).get().unbindAll() } catch (_: Exception) { }
+        if (!backgroundStarted) {
+            try { ProcessCameraProvider.getInstance(this).get().unbindAll() } catch (_: Exception) { }
+        }
         faceDetector.close()
         poseDetector.close()
         cameraExecutor.shutdown()
