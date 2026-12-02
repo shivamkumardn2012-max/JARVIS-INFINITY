@@ -33,6 +33,8 @@ class ChatActivity : Activity() {
     private lateinit var prompt: EditText
     private lateinit var modeLabel: TextView
     private lateinit var sendButton: Button
+    private lateinit var memoryButton: Button
+    private val memoryPrefs by lazy { getSharedPreferences("jarvis_ai_memory_settings", MODE_PRIVATE) }
     private var selectedMode = "Gemini"
     private val executor = Executors.newSingleThreadExecutor()
     private val bg = Color.rgb(11, 16, 31)
@@ -66,8 +68,10 @@ class ChatActivity : Activity() {
             }
         }
         val settings = Button(this).apply { text = "⚙ API Keys"; setOnClickListener { showApiSettings() } }
+        memoryButton = Button(this).apply { setOnClickListener { showMemorySettings() } }
+        refreshMemoryButton()
         val newChat = Button(this).apply { text = "＋ New"; setOnClickListener { messages.removeAllViews(); addMessage("JARVIS", "New chat shuru ho gayi.", false) } }
-        top.addView(titleBox); top.addView(controls); top.addView(settings); top.addView(newChat); root.addView(top)
+        top.addView(titleBox); top.addView(controls); top.addView(settings); top.addView(memoryButton); top.addView(newChat); root.addView(top)
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 12, 0, 12) }
         modes.addView(Button(this).apply { text = "✦ Gemini"; setOnClickListener { setMode("Gemini") } }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -166,6 +170,53 @@ class ChatActivity : Activity() {
         }
     } catch (_: Exception) { "" }
 
+
+    private fun refreshMemoryButton() {
+        memoryButton.text = if (memoryPrefs.getBoolean("enabled", false)) "🧠 Memory ON" else "🧠 Memory OFF"
+    }
+
+    private fun showMemorySettings() {
+        val enabled = memoryPrefs.getBoolean("enabled", false)
+        val options = if (enabled) arrayOf("Disable memory", "Clear saved memory") else arrayOf("Enable memory")
+        AlertDialog.Builder(this).setTitle("JARVIS AI Memory")
+            .setMessage("Memory is stored on this device in encrypted form. When enabled, recent saved conversation context may be included in future AI requests. You can disable or clear it anytime.")
+            .setItems(options) { _, which ->
+                if (!enabled && which == 0) memoryPrefs.edit().putBoolean("enabled", true).apply()
+                else if (enabled && which == 0) memoryPrefs.edit().putBoolean("enabled", false).apply()
+                else if (enabled && which == 1) {
+                    memoryPrefs.edit().remove("saved_context").apply()
+                    Toast.makeText(this, "Saved AI memory cleared.", Toast.LENGTH_SHORT).show()
+                }
+                refreshMemoryButton()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun readMemoryContext(): String {
+        if (!memoryPrefs.getBoolean("enabled", false)) return ""
+        val encrypted = memoryPrefs.getString("saved_context", null) ?: return ""
+        return try {
+            val array = JSONArray(decrypt(encrypted))
+            val lines = mutableListOf<String>()
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                lines.add("User: " + item.optString("q") + "\\nJARVIS: " + item.optString("a"))
+            }
+            lines.joinToString("\\n")
+        } catch (_: Exception) { "" }
+    }
+
+    private fun saveMemoryExchange(question: String, answer: String) {
+        if (!memoryPrefs.getBoolean("enabled", false)) return
+        try {
+            val old = memoryPrefs.getString("saved_context", null)
+            val array = if (old.isNullOrBlank()) JSONArray() else JSONArray(decrypt(old))
+            array.put(JSONObject().put("q", question.take(500)).put("a", answer.take(900)))
+            val trimmed = JSONArray()
+            for (i in (array.length() - 8).coerceAtLeast(0) until array.length()) trimmed.put(array.getJSONObject(i))
+            encrypt(trimmed.toString())?.let { memoryPrefs.edit().putString("saved_context", it).apply() }
+        } catch (_: Exception) { }
+    }
+
     private fun sendMessage() {
         if (!PrivacyDisclosure.hasConsent(this, "ai_cloud")) {
             PrivacyDisclosure.requireConsent(this, "ai_cloud", "AI provider data sharing", "When you send a message using Gemini or ChatGPT mode, the text you type is sent over the internet to the selected provider, Google Gemini or OpenAI, using the API key saved on this device. The provider processes the prompt under its own terms and privacy policy. Do not send passwords, private documents, personal identifiers or other sensitive information. API usage may incur charges.") { sendMessage() }
@@ -182,12 +233,15 @@ class ChatActivity : Activity() {
         }
         sendButton.isEnabled = false
         addMessage("JARVIS", "$selectedMode se jawab la raha hoon…", false)
+        val memoryContext = readMemoryContext()
+        val requestQuestion = if (memoryContext.isBlank()) question else "Relevant saved context:\\n" + memoryContext + "\\nCurrent question: " + question
         executor.execute {
             val answer = try {
-                if (selectedMode == "Gemini") callGemini(apiKey, question) else callOpenAi(apiKey, question)
+                if (selectedMode == "Gemini") callGemini(apiKey, requestQuestion) else callOpenAi(apiKey, requestQuestion)
             } catch (e: Exception) {
                 "Connection/API error: " + (e.message ?: "Unknown error") + ". Key, internet aur provider limits check karein."
             }
+            saveMemoryExchange(question, answer)
             runOnUiThread {
                 if (!isFinishing) {
                     val last = messages.getChildAt(messages.childCount - 1) as? LinearLayout
