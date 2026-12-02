@@ -167,6 +167,10 @@ class ChatActivity : Activity() {
     } catch (_: Exception) { "" }
 
     private fun sendMessage() {
+        if (!PrivacyDisclosure.hasConsent(this, "ai_cloud")) {
+            PrivacyDisclosure.requireConsent(this, "ai_cloud", "AI provider data sharing", "When you send a message using Gemini or ChatGPT mode, the text you type is sent over the internet to the selected provider, Google Gemini or OpenAI, using the API key saved on this device. The provider processes the prompt under its own terms and privacy policy. Do not send passwords, private documents, personal identifiers or other sensitive information. API usage may incur charges.") { sendMessage() }
+            return
+        }
         val question = prompt.text.toString().trim()
         if (question.isEmpty()) return
         val keyName = if (selectedMode == "Gemini") "gemini_key" else "openai_key"
