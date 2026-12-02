@@ -94,7 +94,7 @@ class MainActivity : Activity() {
         }
         val enableButton = Button(this).apply {
             text = "ENABLE HEY JARVIS + FLOATING BUTTON"
-            setOnClickListener { enableBackgroundAssistant() }
+            setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "background_mic", "Microphone & Hey JARVIS", "When enabled, JARVIS keeps a foreground microphone service active to listen for the phrase Hey JARVIS. Audio is handled by the Android speech-recognition service; recognition may be processed by your device or its configured provider. A persistent notification is shown. You can stop listening using STOP BACKGROUND ASSISTANT.") { enableBackgroundAssistant() } }
         }
         val micButton = Button(this).apply {
             text = "🎤 SPEAK TO JARVIS"
@@ -113,11 +113,11 @@ class MainActivity : Activity() {
         }
         val gestureButton = Button(this).apply {
             text = "HAND + FACE GESTURE MODE"
-            setOnClickListener { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) }
+            setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "camera_gestures", "Camera & gesture processing", "Gesture mode uses the front camera to analyze face, head position, eye-blink signals and raised hands. The app uses on-device ML Kit analysis and does not intentionally upload camera frames. The camera may remain active while background gesture mode is running, with an Android foreground notification. You can stop it from its notification.") { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) } }
         }
         val accessibilityButton = Button(this).apply {
             text = "ENABLE VOICE ACCESS CONTROL"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "accessibility", "Accessibility control permission", "If you enable JARVIS Accessibility Service in Android Settings, it can inspect visible on-screen interface text and interactive controls to find items you ask it to tap or type into, and can perform navigation gestures such as Back, Home, scrolling and swipes. This may expose sensitive information currently visible on your screen to the service. This app does not intentionally send screen content to its AI servers. Enable it only if you understand and want these controls; you can turn it off in Android Accessibility settings.") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
         }
         val testButton = Button(this).apply {
             text = "🔊 TEST VOICE"
