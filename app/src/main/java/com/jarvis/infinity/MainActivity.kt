@@ -101,6 +101,10 @@ class MainActivity : Activity() {
                 if (command.isNotEmpty()) handleCommand(command)
             }
         }
+        val chatButton = Button(this).apply {
+            text = "✨ GEMINI + CHATGPT AI CHAT"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ChatActivity::class.java)) }
+        }
         val gestureButton = Button(this).apply {
             text = "HAND + FACE GESTURE MODE"
             setOnClickListener { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) }
@@ -127,6 +131,7 @@ class MainActivity : Activity() {
         layout.addView(micButton)
         layout.addView(input)
         layout.addView(executeButton)
+        layout.addView(chatButton)
         layout.addView(gestureButton)
         layout.addView(accessibilityButton)
         layout.addView(testButton)
