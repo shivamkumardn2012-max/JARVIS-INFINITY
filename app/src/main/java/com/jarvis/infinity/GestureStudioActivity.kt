@@ -20,6 +20,8 @@ class GestureStudioActivity : Activity() {
         "THREE_FINGERS" to "Three fingers",
         "FOUR_FINGERS" to "Four fingers",
         "OPEN_HAND" to "Open hand",
+        "HAND_SCROLL_UP" to "Hand move up (scroll)",
+        "HAND_SCROLL_DOWN" to "Hand move down (scroll)",
         "FIST" to "Fist",
         "PINCH" to "Pinch (thumb + index)",
         "PINCH_IN" to "Pinch inward (zoom out)",
