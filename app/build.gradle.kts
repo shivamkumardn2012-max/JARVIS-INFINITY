@@ -9,10 +9,10 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.jarvis.infinity"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
