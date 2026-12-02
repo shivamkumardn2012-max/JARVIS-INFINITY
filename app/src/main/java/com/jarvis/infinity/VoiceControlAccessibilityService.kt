@@ -30,7 +30,7 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("scroll down", "page down", "नीचे स्क्रॉल") -> scroll(true)
             command in listOf("scroll up", "page up", "ऊपर स्क्रॉल") -> scroll(false)
             command.startsWith("tap ") || command.startsWith("click ") -> clickText(command.substringAfter(" ").trim())
-            command == "tap center" -> tapCenter()
+            command == "tap center" -> tapCenter()\n            command in listOf("what is on screen", "read screen", "screen summary") -> readVisibleScreen().isNotBlank()
             command.startsWith("type ") -> typeText(raw.trim().substringAfter(" ").trim())
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
             command in listOf("volume up", "increase volume", "turn volume up", "आवाज बढ़ाओ") -> adjustVolume(AudioManager.ADJUST_RAISE)
@@ -39,6 +39,28 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("unmute", "आवाज चालू करो") -> adjustVolume(AudioManager.ADJUST_UNMUTE)
             else -> false
         }
+    }
+    fun readVisibleScreen(): String {
+        val root=rootInActiveWindow ?: return "Screen content unavailable. Accessibility permission check karein."
+        val labels=mutableListOf<String>()
+        fun collect(node: AccessibilityNodeInfo?) {
+            if (node==null || labels.size>=35) return
+            val t=node.text?.toString()?.trim().orEmpty()
+            val d=node.contentDescription?.toString()?.trim().orEmpty()
+            if (t.isNotBlank() && t !in labels) labels.add(t)
+            if (d.isNotBlank() && d !in labels) labels.add(d)
+            for (i in 0 until node.childCount) collect(node.getChild(i))
+        }
+        collect(root)
+        return if(labels.isEmpty()) "Is screen par readable text nahi mila." else "Screen par dikh raha text aur controls: "+labels.take(25).joinToString(", ")
+    }
+    fun tapAt(x: Float,y: Float): Boolean {
+        if(Build.VERSION.SDK_INT<24) return false
+        val sx=x.coerceIn(1f,resources.displayMetrics.widthPixels-1f)
+        val sy=y.coerceIn(1f,resources.displayMetrics.heightPixels-1f)
+        val path=Path().apply { moveTo(sx,sy) }
+        val g=GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path,0,80)).build()
+        return dispatchGesture(g,null,null)
     }
     private fun tapCenter(): Boolean {
         if (Build.VERSION.SDK_INT < 24) return false
