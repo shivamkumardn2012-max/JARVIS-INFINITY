@@ -22,6 +22,8 @@ class FingerGestureDetector(context: Context) {
     private var lastTwoFingerSwipeAt = 0L
     private var previousPinchDistance = -1f
     private var lastPinchGestureAt = 0L
+    private var previousPalmY = -1f
+    private var lastHandScrollAt = 0L
     private var previousTwoFingerX = -1f
     private var lastTwoFingerSwipeAt = 0L
     private fun detector(): HandLandmarker {
@@ -51,6 +53,16 @@ class FingerGestureDetector(context: Context) {
                 lastPinchGestureAt = pinchNow
             }
             previousPinchDistance = pinchDistance
+            if (gesture == "OPEN_HAND") {
+                val palmY = points[0].y()
+                val verticalDelta = if (previousPalmY >= 0f) palmY - previousPalmY else 0f
+                val scrollNow = System.currentTimeMillis()
+                if (abs(verticalDelta) > 0.055f && scrollNow - lastHandScrollAt > 850L) {
+                    gesture = if (verticalDelta > 0f) "HAND_SCROLL_DOWN" else "HAND_SCROLL_UP"
+                    lastHandScrollAt = scrollNow
+                    previousPalmY = -1f
+                } else previousPalmY = palmY
+            } else previousPalmY = -1f
             if (gesture == "TWO_FINGERS") {
                 val x = points[8].x()
                 val delta = if (previousTwoFingerX >= 0f) x - previousTwoFingerX else 0f
