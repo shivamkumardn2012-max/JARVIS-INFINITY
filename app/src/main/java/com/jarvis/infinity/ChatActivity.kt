@@ -56,9 +56,15 @@ class ChatActivity : Activity() {
         val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
         titleBox.addView(TextView(this).apply { text = "JARVIS INFINITY"; textSize = 22f; setTextColor(Color.WHITE); setTypeface(null, 1) })
         titleBox.addView(TextView(this).apply { text = "AI CONVERSATION"; textSize = 11f; setTextColor(Color.LTGRAY) })
+        val controls = Button(this).apply {
+            text = "Controls"
+            setOnClickListener {
+                startActivity(Intent(this@ChatActivity, MainActivity::class.java).putExtra(MainActivity.EXTRA_SHOW_CONTROLS, true))
+            }
+        }
         val settings = Button(this).apply { text = "⚙ API Keys"; setOnClickListener { showApiSettings() } }
         val newChat = Button(this).apply { text = "＋ New"; setOnClickListener { messages.removeAllViews(); addMessage("JARVIS", "New chat shuru ho gayi.", false) } }
-        top.addView(titleBox); top.addView(settings); top.addView(newChat); root.addView(top)
+        top.addView(titleBox); top.addView(controls); top.addView(settings); top.addView(newChat); root.addView(top)
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 12, 0, 12) }
         modes.addView(Button(this).apply { text = "✦ Gemini"; setOnClickListener { setMode("Gemini") } }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -234,8 +240,9 @@ class ChatActivity : Activity() {
         try {
             val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Apna message boliye")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your message in English")
             }
             startActivityForResult(i, 71)
         } catch (_: Exception) { Toast.makeText(this, "Voice recognition available nahi hai.", Toast.LENGTH_LONG).show() }
