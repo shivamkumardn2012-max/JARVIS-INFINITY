@@ -150,15 +150,20 @@ class GestureActivity : ComponentActivity() {
                     else if (face.headEulerAngleY < -20f) gesture = "Head turned RIGHT"
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
-                    if (leftEye != null && rightEye != null && leftEye < 0.25f && rightEye < 0.25f) gesture = "Both eyes blink detected"
+                    if (leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f) gesture = "Both eyes blink detected"
                 }
                 var handText = "Hands: raise one hand in camera view"
+                var bothHandsRaised = false
                 if (pose != null) {
                     val lw = pose.getPoseLandmark(PoseLandmark.LEFT_WRIST)
                     val ls = pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER)
                     val rw = pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST)
                     val rs = pose.getPoseLandmark(PoseLandmark.RIGHT_SHOULDER)
-                    if (lw != null && ls != null && lw.position.y < ls.position.y - 30f) {
+                    bothHandsRaised = lw != null && ls != null && rw != null && rs != null &&
+                        lw.position.y < ls.position.y - 30f && rw.position.y < rs.position.y - 30f
+                    if (bothHandsRaised) {
+                        gesture = "BOTH HANDS RAISED"; handText = "Both hands raised • gesture mode stop"
+                    } else if (lw != null && ls != null && lw.position.y < ls.position.y - 30f) {
                         gesture = "LEFT HAND RAISED"; handText = "Hand gesture detected"
                     } else if (rw != null && rs != null && rw.position.y < rs.position.y - 30f) {
                         gesture = "RIGHT HAND RAISED"; handText = "Hand gesture detected"
@@ -180,9 +185,13 @@ class GestureActivity : ComponentActivity() {
                                 "RIGHT HAND RAISED" -> "scroll down"
                                 "Head turned LEFT" -> "back"
                                 "Head turned RIGHT" -> "recent apps"
+                                "Both eyes blink detected" -> "tap center"
                                 else -> ""
                             }
-                            if (action.isNotEmpty()) {
+                            if (g == "BOTH HANDS RAISED") {
+                                try { ProcessCameraProvider.getInstance(this@GestureActivity).get().unbindAll() } catch (_: Exception) { }
+                                status.text = "Gesture mode stopped • Both hands raised"
+                            } else if (action.isNotEmpty()) {
                                 val service = VoiceControlAccessibilityService.instance
                                 val completed = service?.performVoiceCommand(action) == true
                                 status.text = if (completed) "Detected: $g • Action: $action"
