@@ -118,6 +118,8 @@ class GestureActivity : ComponentActivity() {
         root.addView(previewView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(status)
         root.addView(detail)
+        root.addView(airMouse)
+        root.addView(studio)
         root.addView(background)
         root.addView(close)
         setContentView(root)
@@ -230,7 +232,7 @@ class GestureActivity : ComponentActivity() {
                                 else -> ""
                             }
                             val faceAction = if (faceDefaultAction.isNotEmpty()) GestureSettings.resolve(this@GestureActivity, g, faceDefaultAction) else ""
-                            val action = if (fingerAction.isNotEmpty()) fingerAction else if (faceAction.isNotEmpty()) faceAction else when (g) {
+                            val action = if (airMouseEnabled && fingerGesture == "ONE_FINGER") "" else if (fingerAction.isNotEmpty()) fingerAction else if (faceAction.isNotEmpty()) faceAction else when (g) {
                                 "LEFT HAND RAISED" -> "scroll up"
                                 "RIGHT HAND RAISED" -> "scroll down"
                                 else -> ""
