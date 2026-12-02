@@ -1,7 +1,7 @@
 package com.jarvis.infinity
 
 import android.Manifest
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -20,11 +20,11 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.pose.PoseDetection
-import com.google.mlkit.vision.pose.PoseDetectorOptions
+import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
 import com.google.mlkit.vision.pose.PoseLandmark
 import java.util.concurrent.Executors
 
-class GestureActivity : Activity() {
+class GestureActivity : ComponentActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var status: TextView
     private lateinit var detail: TextView
