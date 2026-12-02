@@ -124,24 +124,37 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                 val faces = if (faceTask.isSuccessful) faceTask.result ?: emptyList() else emptyList()
                 val pose = if (poseTask.isSuccessful) poseTask.result else null
                 var gesture = ""
+                var blinkDetected = false
                 if (faces.isNotEmpty()) {
                     val face = faces[0]
                     if (face.headEulerAngleY > 25f) gesture = "Head turned LEFT"
                     else if (face.headEulerAngleY < -25f) gesture = "Head turned RIGHT"
+                    val leftEye = face.leftEyeOpenProbability
+                    val rightEye = face.rightEyeOpenProbability
+                    blinkDetected = leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f
                 }
+                var bothHandsRaised = false
                 if (pose != null) {
                     val lw = pose.getPoseLandmark(PoseLandmark.LEFT_WRIST)
                     val ls = pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER)
                     val rw = pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST)
                     val rs = pose.getPoseLandmark(PoseLandmark.RIGHT_SHOULDER)
-                    if (lw != null && ls != null && lw.position.y < ls.position.y - 45f) gesture = "LEFT HAND RAISED"
+                    bothHandsRaised = lw != null && ls != null && rw != null && rs != null &&
+                        lw.position.y < ls.position.y - 45f && rw.position.y < rs.position.y - 45f
+                    if (bothHandsRaised) gesture = "BOTH HANDS RAISED"
+                    else if (lw != null && ls != null && lw.position.y < ls.position.y - 45f) gesture = "LEFT HAND RAISED"
                     else if (rw != null && rs != null && rw.position.y < rs.position.y - 45f) gesture = "RIGHT HAND RAISED"
                 }
-                val action = when (gesture) {
-                    "LEFT HAND RAISED" -> "scroll up"
-                    "RIGHT HAND RAISED" -> "scroll down"
-                    "Head turned LEFT" -> "back"
-                    "Head turned RIGHT" -> "recent apps"
+                if (bothHandsRaised) {
+                    stopSelf()
+                    return@addOnCompleteListener
+                }
+                val action = when {
+                    blinkDetected -> "tap center"
+                    gesture == "LEFT HAND RAISED" -> "scroll up"
+                    gesture == "RIGHT HAND RAISED" -> "scroll down"
+                    gesture == "Head turned LEFT" -> "back"
+                    gesture == "Head turned RIGHT" -> "recent apps"
                     else -> ""
                 }
                 if (action.isNotEmpty()) {
