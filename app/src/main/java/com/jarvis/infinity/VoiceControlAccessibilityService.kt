@@ -34,8 +34,8 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
             command in listOf("volume up", "increase volume", "turn volume up", "आवाज बढ़ाओ") -> adjustVolume(AudioManager.ADJUST_RAISE)
             command in listOf("volume down", "decrease volume", "turn volume down", "आवाज कम करो") -> adjustVolume(AudioManager.ADJUST_LOWER)
-            command in listOf("mute", "mute volume", "आवाज बंद करो")
-            command in listOf("unmute", "आवाज चालू करो") -> adjustVolume(AudioManager.ADJUST_UNMUTE) -> adjustVolume(AudioManager.ADJUST_MUTE)
+            command in listOf("mute", "mute volume", "आवाज बंद करो") -> adjustVolume(AudioManager.ADJUST_MUTE)
+            command in listOf("unmute", "आवाज चालू करो") -> adjustVolume(AudioManager.ADJUST_UNMUTE)
             else -> false
         }
     }
