@@ -301,13 +301,18 @@ class MainActivity : Activity() {
         }
         val customAction = getSharedPreferences("jarvis_custom_voice_commands", MODE_PRIVATE).getString(command, null)
         if (!customAction.isNullOrBlank()) {
-            if (customAction == "brightness up") changeBrightness(true)
-            else if (customAction == "brightness down") changeBrightness(false)
-            else {
-                val done = VoiceControlAccessibilityService.instance?.performVoiceCommand(customAction) == true
-                output.text = if (done) "Custom command executed: $customAction" else "Custom command ke liye Accessibility permission ya supported action check karein."
-                speak(output.text.toString())
+            val actions = customAction.split("||").filter { it.isNotBlank() }
+            var completed = 0
+            actions.forEach { action ->
+                val done = when (action) {
+                    "brightness up" -> { changeBrightness(true); true }
+                    "brightness down" -> { changeBrightness(false); true }
+                    else -> VoiceControlAccessibilityService.instance?.performVoiceCommand(action) == true
+                }
+                if (done) completed++
             }
+            output.text = "Automation '$command': $completed/" + actions.size + " actions accepted."
+            speak(output.text.toString())
             return
         }
         val accessibilityHandled = VoiceControlAccessibilityService.instance?.performVoiceCommand(command)
@@ -386,23 +391,24 @@ class MainActivity : Activity() {
         speak(reply)
     }
 
+
     private fun showCustomCommandDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 8, 20, 0) }
         val phrase = EditText(this).apply { hint = "Your phrase, e.g. start focus mode" }
-        val actions = listOf("home", "back", "recent apps", "notifications", "quick settings", "screenshot", "scroll up", "scroll down", "swipe left", "swipe right", "volume up", "volume down", "media play/pause", "brightness up", "brightness down")
-        val spinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, actions) }
+        val actions = arrayOf("home", "back", "recent apps", "notifications", "quick settings", "screenshot", "scroll up", "scroll down", "swipe left", "swipe right", "volume up", "volume down", "media play/pause", "brightness up", "brightness down")
+        val selected = BooleanArray(actions.size)
         box.addView(TextView(this).apply { text = "Say this phrase:"; setTextColor(Color.DKGRAY) })
         box.addView(phrase)
-        box.addView(TextView(this).apply { text = "Then perform:"; setTextColor(Color.DKGRAY) })
-        box.addView(spinner)
-        AlertDialog.Builder(this).setTitle("Create a custom voice command").setView(box)
-            .setPositiveButton("Save") { _, _ ->
+        AlertDialog.Builder(this).setTitle("Create a smart automation").setView(box)
+            .setMultiChoiceItems(actions, selected) { _, which, checked -> selected[which] = checked }
+            .setPositiveButton("Save automation") { _, _ ->
                 val key = phrase.text.toString().trim().lowercase(Locale.ROOT)
-                if (key.length >= 3) {
+                val chosen = actions.filterIndexed { index, _ -> selected[index] }
+                if (key.length >= 3 && chosen.isNotEmpty()) {
                     getSharedPreferences("jarvis_custom_voice_commands", MODE_PRIVATE).edit()
-                        .putString(key, spinner.selectedItem.toString()).apply()
-                    output.text = "Custom command saved: $key"
-                } else Toast.makeText(this, "Command phrase kam se kam 3 characters ka ho.", Toast.LENGTH_SHORT).show()
+                        .putString(key, chosen.joinToString("||")).apply()
+                    output.text = "Smart automation saved: $key"
+                } else Toast.makeText(this, "Phrase aur kam se kam ek action chunein.", Toast.LENGTH_SHORT).show()
             }.setNeutralButton("Manage / Delete") { _, _ -> showSavedCustomCommands() }
             .setNegativeButton("Cancel", null).show()
     }
