@@ -34,6 +34,8 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("what is on screen", "read screen", "screen summary") -> readVisibleScreen().isNotBlank()
             command.startsWith("type ") -> typeText(raw.trim().substringAfter(" ").trim())
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
+            command in listOf("zoom in", "pinch out", "ज़ूम इन") -> performZoom(true)
+            command in listOf("zoom out", "pinch in", "ज़ूम आउट") -> performZoom(false)
             command in listOf("volume up", "increase volume", "turn volume up", "आवाज बढ़ाओ") -> adjustVolume(AudioManager.ADJUST_RAISE)
             command in listOf("volume down", "decrease volume", "turn volume down", "आवाज कम करो") -> adjustVolume(AudioManager.ADJUST_LOWER)
             command in listOf("mute", "mute volume", "आवाज बंद करो") -> adjustVolume(AudioManager.ADJUST_MUTE)
@@ -72,6 +74,20 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
             .build()
         return dispatchGesture(gesture, null, null)
+    }
+    private fun performZoom(zoomIn: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < 24) return false
+        val w = resources.displayMetrics.widthPixels.toFloat()
+        val h = resources.displayMetrics.heightPixels.toFloat()
+        val cx = w * 0.5f; val cy = h * 0.5f
+        val startOffset = if (zoomIn) 35f else 115f
+        val endOffset = if (zoomIn) 115f else 35f
+        val left = Path().apply { moveTo(cx - startOffset, cy); lineTo(cx - endOffset, cy) }
+        val right = Path().apply { moveTo(cx + startOffset, cy); lineTo(cx + endOffset, cy) }
+        val builder = GestureDescription.Builder()
+        builder.addStroke(GestureDescription.StrokeDescription(left, 0, 350))
+        builder.addStroke(GestureDescription.StrokeDescription(right, 0, 350))
+        return dispatchGesture(builder.build(), null, null)
     }
     private fun adjustVolume(direction: Int): Boolean {
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
