@@ -167,7 +167,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     else -> ""
                     }
                 }
-                val action = if (fingerGesture != null) GestureSettings.resolve(this, fingerGesture, defaultAction) else defaultAction\n                if (action == "pause gestures") {
+                val action = if (fingerGesture != null) GestureSettings.resolve(this, fingerGesture, defaultAction) else defaultAction
+                if (action == "pause gestures") {
                     stopSelf()
                     return@addOnCompleteListener
                 }
