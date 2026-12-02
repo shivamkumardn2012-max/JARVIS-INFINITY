@@ -171,6 +171,8 @@ class GestureActivity : ComponentActivity() {
                     faceText = "Face detected • Head angle: ${face.headEulerAngleY.toInt()}°"
                     if (face.headEulerAngleY > 20f) gesture = "Head turned LEFT"
                     else if (face.headEulerAngleY < -20f) gesture = "Head turned RIGHT"
+                    else if (face.headEulerAngleX > 20f) gesture = "Head tilted DOWN"
+                    else if (face.headEulerAngleX < -20f) gesture = "Head tilted UP"
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
                     if (leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f) gesture = "Both eyes blink detected"
@@ -235,6 +237,8 @@ class GestureActivity : ComponentActivity() {
                             val faceDefaultAction = when (g) {
                                 "Head turned LEFT" -> "back"
                                 "Head turned RIGHT" -> "recent apps"
+                                "Head tilted UP" -> "scroll up"
+                                "Head tilted DOWN" -> "scroll down"
                                 "Both eyes blink detected", "SMILE_FACE" -> "tap center"
                                 else -> ""
                             }
