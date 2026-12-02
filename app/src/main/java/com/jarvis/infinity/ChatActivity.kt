@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
@@ -37,6 +38,8 @@ class ChatActivity : Activity() {
     private val memoryPrefs by lazy { getSharedPreferences("jarvis_ai_memory_settings", MODE_PRIVATE) }
     private var selectedMode = "Gemini"
     private val executor = Executors.newSingleThreadExecutor()
+    private var tts: TextToSpeech? = null
+    private var lastAnswer = ""
     private val bg = Color.rgb(11, 16, 31)
     private val card = Color.rgb(24, 32, 52)
     private val accent = Color.rgb(94, 170, 255)
@@ -45,6 +48,12 @@ class ChatActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildChat()
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val lang = getSharedPreferences("jarvis_voice", MODE_PRIVATE).getString("language", "en-IN")
+                tts?.language = if (lang == "hi-IN") Locale("hi", "IN") else Locale.US
+            }
+        }
         addMessage("JARVIS", "Namaste! Gemini aur ChatGPT dono modes available hain. Settings mein apni API key secure tarike se save karein. API usage par provider ke charges/limits lag sakte hain.", false)
         if (intent.getBooleanExtra(MainActivity.EXTRA_START_VOICE, false)) {
             window.decorView.post { startVoice() }
@@ -90,8 +99,16 @@ class ChatActivity : Activity() {
             setPadding(14, 8, 14, 8); setBackgroundColor(card); minLines = 1; maxLines = 4
         }
         val mic = Button(this).apply { text = "🎙"; setOnClickListener { startVoice() } }
+        val speak = Button(this).apply { text = "🔊"; setOnClickListener {
+            if (lastAnswer.isBlank()) Toast.makeText(this@ChatActivity, "Pehle JARVIS se ek jawab lein.", Toast.LENGTH_SHORT).show()
+            else {
+                val lang = getSharedPreferences("jarvis_voice", MODE_PRIVATE).getString("language", "en-IN")
+                tts?.language = if (lang == "hi-IN") Locale("hi", "IN") else Locale.US
+                tts?.speak(lastAnswer, TextToSpeech.QUEUE_FLUSH, null, "jarvis_ai_answer")
+            }
+        } }
         sendButton = Button(this).apply { text = "➤"; setOnClickListener { sendMessage() } }
-        composer.addView(prompt, LinearLayout.LayoutParams(0, -2, 1f)); composer.addView(mic); composer.addView(sendButton)
+        composer.addView(prompt, LinearLayout.LayoutParams(0, -2, 1f)); composer.addView(mic); composer.addView(speak); composer.addView(sendButton)
         root.addView(composer); setContentView(root)
     }
 
@@ -246,6 +263,7 @@ class ChatActivity : Activity() {
                 if (!isFinishing) {
                     val last = messages.getChildAt(messages.childCount - 1) as? LinearLayout
                     val body = last?.getChildAt(1) as? TextView
+                    lastAnswer = answer
                     if (body != null && body.text.toString().contains("jawab la raha")) body.text = answer
                     else addMessage("JARVIS • $selectedMode", answer, false)
                     sendButton.isEnabled = true
@@ -295,6 +313,12 @@ class ChatActivity : Activity() {
         box.addView(TextView(this).apply { text = sender; textSize = 11f; setTextColor(accent); setTypeface(null, 1) })
         box.addView(TextView(this).apply { text = body; textSize = 15f; setTextColor(Color.WHITE); setPadding(0, 5, 0, 0) })
         messages.addView(box, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 10) })
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        executor.shutdown()
+        super.onDestroy()
     }
 
     private fun startVoice() {
