@@ -173,6 +173,10 @@ class MainActivity : Activity() {
     }
 
     private fun startVoiceInput() {
+        if (!PrivacyDisclosure.hasConsent(this, "speech_input")) {
+            PrivacyDisclosure.requireConsent(this, "speech_input", "Speech recognition", "When you use the microphone button, your speech is sent to the Android speech-recognition service to convert it into text. The recognition provider may process audio according to its own privacy terms. JARVIS receives the recognized text to carry out your command.") { launchSpeechRecognition() }
+            return
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingEnableAssistant = false
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
