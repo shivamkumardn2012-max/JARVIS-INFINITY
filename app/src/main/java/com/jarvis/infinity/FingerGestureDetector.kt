@@ -83,7 +83,7 @@ class FingerGestureDetector(context: Context) {
                         previousWaveDirection = direction
                         val now = System.currentTimeMillis()
                         if (waveDirectionChanges >= 2 && now - lastWaveAt > 1800L) {
-                            gesture = "WAVE"
+                            gesture = if (direction > 0) "WAVE_RIGHT" else "WAVE_LEFT"
                             lastWaveAt = now
                             waveDirectionChanges = 0
                         }
