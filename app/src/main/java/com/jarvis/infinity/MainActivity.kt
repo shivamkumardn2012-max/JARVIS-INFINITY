@@ -32,10 +32,16 @@ class MainActivity : Activity() {
         private const val REQUEST_SPEECH = 201
         private const val REQUEST_OVERLAY = 202
         const val EXTRA_START_VOICE = "start_voice"
+        const val EXTRA_SHOW_CONTROLS = "show_controls"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!intent.getBooleanExtra(EXTRA_SHOW_CONTROLS, false)) {
+            startActivity(Intent(this, ChatActivity::class.java))
+            finish()
+            return
+        }
         buildScreen()
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -179,8 +185,9 @@ class MainActivity : Activity() {
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true)
                 putExtra(RecognizerIntent.EXTRA_PROMPT, "JARVIS ko command boliye")
             }
             startActivityForResult(intent, REQUEST_SPEECH)
