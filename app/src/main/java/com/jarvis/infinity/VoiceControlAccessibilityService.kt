@@ -32,6 +32,8 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("scroll up", "page up", "ऊपर स्क्रॉल") -> scroll(false)
             command.startsWith("tap ") || command.startsWith("click ") -> clickText(command.substringAfter(" ").trim())
             command == "tap center" -> tapCenter()
+            command in listOf("answer call", "receive call", "call answer", "कॉल उठाओ") -> clickAny(listOf("answer", "accept", "pick up"))
+            command in listOf("reject call", "decline call", "end incoming call", "कॉल काटो") -> clickAny(listOf("decline", "reject", "dismiss"))
             command in listOf("what is on screen", "read screen", "screen summary") -> readVisibleScreen().isNotBlank()
             command.startsWith("type ") -> typeText(raw.trim().substringAfter(" ").trim())
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
@@ -125,6 +127,10 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             if (node.isClickable) return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             node = node.parent
         }
+        return false
+    }
+    private fun clickAny(labels: List<String>): Boolean {
+        for (label in labels) if (clickText(label)) return true
         return false
     }
     private fun typeText(text: String): Boolean {
