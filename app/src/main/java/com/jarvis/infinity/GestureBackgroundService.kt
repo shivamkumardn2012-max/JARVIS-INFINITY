@@ -134,6 +134,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
                     blinkDetected = leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f
+                    val smile = face.smilingProbability
+                    if (smile != null && smile > 0.90f) gesture = "SMILE_FACE"
                 }
                 var bothHandsRaised = false
                 if (pose != null) {
@@ -163,10 +165,11 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     "THUMBS_DOWN" -> "volume down"
                     else -> when {
                     blinkDetected -> "tap center"
+                    gesture == "SMILE_FACE" -> GestureSettings.resolve(this, "SMILE_FACE", "tap center")
+                    gesture == "Head turned LEFT" -> GestureSettings.resolve(this, "Head turned LEFT", "back")
+                    gesture == "Head turned RIGHT" -> GestureSettings.resolve(this, "Head turned RIGHT", "recent apps")
                     gesture == "LEFT HAND RAISED" -> "scroll up"
                     gesture == "RIGHT HAND RAISED" -> "scroll down"
-                    gesture == "Head turned LEFT" -> "back"
-                    gesture == "Head turned RIGHT" -> "recent apps"
                     else -> ""
                     }
                 }
