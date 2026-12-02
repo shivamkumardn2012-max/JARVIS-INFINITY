@@ -33,6 +33,11 @@ class GestureActivity : ComponentActivity() {
     private var lastGesture = ""
     private var lastGestureAt = 0L
     private var backgroundStarted = false
+    private var airMouseEnabled = false
+    private var airMouseX = -1f
+    private var airMouseY = -1f
+    private var airMouseSince = 0L
+    private var lastAirClick = 0L
     private val fingerDetector by lazy { FingerGestureDetector(this) }
     private val faceDetector by lazy {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
@@ -73,6 +78,19 @@ class GestureActivity : ComponentActivity() {
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
             setPadding(8, 8, 8, 8)
+        }
+        val airMouse = Button(this).apply {
+            text = "AIR MOUSE: OFF"
+            setOnClickListener {
+                airMouseEnabled = !airMouseEnabled
+                airMouseX = -1f; airMouseY = -1f; airMouseSince = 0L
+                text = if (airMouseEnabled) "AIR MOUSE: ON • Hold index finger still to click" else "AIR MOUSE: OFF"
+                status.text = if (airMouseEnabled) "Air Mouse on • Accessibility permission needed for taps" else "Air Mouse off"
+            }
+        }
+        val studio = Button(this).apply {
+            text = "CUSTOM GESTURE STUDIO"
+            setOnClickListener { startActivity(Intent(this@GestureActivity, GestureStudioActivity::class.java)) }
         }
         val background = Button(this).apply {
             text = "RUN GESTURES IN BACKGROUND"
@@ -135,7 +153,7 @@ class GestureActivity : ComponentActivity() {
     private fun analyzeFrame(proxy: androidx.camera.core.ImageProxy) {
         val mediaImage = proxy.image
         if (mediaImage == null) { proxy.close(); return }
-        val fingerGesture = try { fingerDetector.detect(proxy) } catch (_: Exception) { null }
+        val fingerFrame = try { fingerDetector.detectFrame(proxy) } catch (_: Exception) { null }\n        val fingerGesture = fingerFrame?.gesture
         val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
         val faceTask = faceDetector.process(image)
         val poseTask = poseDetector.process(image)
@@ -182,7 +200,7 @@ class GestureActivity : ComponentActivity() {
                         if (g != lastGesture || now - lastGestureAt > 2500L) {
                             lastGesture = g
                             lastGestureAt = now
-                            val fingerAction = when (fingerGesture) {
+                            val defaultFingerAction = when (fingerGesture) {
                                 "ONE_FINGER" -> "tap center"
                                 "TWO_FINGERS" -> "back"
                                 "THREE_FINGERS" -> "home"
@@ -191,7 +209,7 @@ class GestureActivity : ComponentActivity() {
                                 "FIST" -> "pause gestures"
                                 else -> ""
                             }
-                            val action = if (fingerAction.isNotEmpty()) fingerAction else when (g) {
+                            val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""\n                            val action = if (fingerAction.isNotEmpty()) fingerAction else when (g) {
                                 "LEFT HAND RAISED" -> "scroll up"
                                 "RIGHT HAND RAISED" -> "scroll down"
                                 "Head turned LEFT" -> "back"
@@ -214,6 +232,24 @@ class GestureActivity : ComponentActivity() {
             } catch (_: Exception) {
                 runOnUiThread { status.text = "Gesture processing error. Camera ko stable rakhein." }
             } finally { proxy.close() }
+        }
+    }
+
+    private fun updateAirMouse(nx: Float, ny: Float) {
+        val now = System.currentTimeMillis()
+        val sx = (1f - nx) * resources.displayMetrics.widthPixels
+        val sy = ny * resources.displayMetrics.heightPixels
+        if (airMouseX < 0f || kotlin.math.abs(sx-airMouseX) > resources.displayMetrics.widthPixels*0.025f ||
+            kotlin.math.abs(sy-airMouseY) > resources.displayMetrics.heightPixels*0.025f) {
+            airMouseX=sx; airMouseY=sy; airMouseSince=now
+        } else if (now-airMouseSince >= 850L && now-lastAirClick >= 1400L) {
+            if (VoiceControlAccessibilityService.instance?.tapAt(sx,sy)==true) {
+                lastAirClick=now; airMouseSince=now
+                status.text = "Air Mouse • Tap at ${sx.toInt()}, ${sy.toInt()}"
+            } else {
+                status.text = "Air Mouse: pehle Accessibility Control enable karein"
+                airMouseSince=now
+            }
         }
     }
 
