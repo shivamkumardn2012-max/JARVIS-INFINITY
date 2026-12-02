@@ -155,12 +155,14 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                 }
                 val defaultAction = when (fingerGesture) {
                     "ONE_FINGER" -> "tap center"
-                    "TWO_FINGERS" -> "back"
+                    "TWO_FINGERS" -> ""
+                    "TWO_FINGER_SWIPE_LEFT" -> "swipe left"
+                    "TWO_FINGER_SWIPE_RIGHT" -> "swipe right"
                     "THREE_FINGERS" -> "home"
                     "FOUR_FINGERS" -> "scroll down"
                     "OPEN_HAND" -> "scroll up"
                     "FIST" -> "pause gestures"
-                    "PINCH" -> "tap center"
+                    "PINCH" -> "zoom in"
                     "THUMBS_UP" -> "volume up"
                     "THUMBS_DOWN" -> "volume down"
                     "WAVE" -> "notifications"
