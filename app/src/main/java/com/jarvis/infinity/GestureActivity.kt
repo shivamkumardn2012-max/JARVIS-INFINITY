@@ -222,6 +222,8 @@ class GestureActivity : ComponentActivity() {
                                 "OPEN_HAND" -> "scroll up"
                                 "FIST" -> "pause gestures"
                                 "PINCH" -> "zoom in"
+                                "PINCH_IN" -> "zoom out"
+                                "PINCH_OUT" -> "zoom in"
                                 "THUMBS_UP" -> "volume up"
                                 "THUMBS_DOWN" -> "volume down"
                                 "WAVE" -> "notifications"
