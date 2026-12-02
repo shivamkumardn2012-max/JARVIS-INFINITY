@@ -146,7 +146,7 @@ class VoiceAssistantService : Service() {
                 override fun onPartialResults(partialResults: android.os.Bundle?) {
                     val phrases = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
-                    if (heard.contains("hey jarvis") || heard.contains("hey drivers")) openVoiceScreen()
+                    if (heard.contains("hey jarvis")) openVoiceScreen()
                 }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) { }
             })
