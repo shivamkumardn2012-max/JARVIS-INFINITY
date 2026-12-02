@@ -152,6 +152,8 @@ class MainActivity : Activity() {
         layout.addView(executeButton)
         layout.addView(chatButton)
         layout.addView(gestureButton)
+        layout.addView(studioButton)
+        layout.addView(screenReadButton)
         layout.addView(accessibilityButton)
         layout.addView(testButton)
         layout.addView(stopButton)
