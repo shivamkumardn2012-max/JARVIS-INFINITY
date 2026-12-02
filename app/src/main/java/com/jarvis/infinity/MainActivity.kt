@@ -253,6 +253,35 @@ class MainActivity : Activity() {
             speak(message)
             return
         }
+        val openPrefix = listOf("open ", "launch ", "start ", "khol do ", "kholo ", "chalao ")
+        val appQuery = openPrefix.firstOrNull { command.startsWith(it) }?.let { command.removePrefix(it).trim() }
+            ?: if (command.endsWith(" kholo")) command.removeSuffix(" kholo").trim() else null
+        if (!appQuery.isNullOrBlank() && appQuery !in listOf("settings", "youtube", "google")) {
+            if (launchInstalledApp(appQuery)) {
+                val message = "$appQuery khol raha hoon."
+                output.text = message
+                speak(message)
+            } else {
+                val message = "$appQuery naam ka app nahi mila. App ka sahi naam boliye."
+                output.text = message
+                speak(message)
+            }
+            return
+        }
+        if (command in listOf("close app", "close current app", "exit app", "app band karo", "band karo", "close this app")) {
+            val service = VoiceControlAccessibilityService.instance
+            val closed = service?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME) == true
+            val message = if (closed) "App screen se bahar aa gaya. Android app ko background mein rakh diya hai." else "Home action available nahi hai. Accessibility Service check karein."
+            output.text = message
+            speak(message)
+            return
+        }
+        if (command.startsWith("close ") || command.startsWith("band karo ")) {
+            val message = "JARVIS kisi doosre app ko force-stop nahi kar sakta. Main use Home screen par bhej sakta hoon; app background mein reh sakta hai."
+            output.text = message
+            speak(message)
+            return
+        }
         val reply = when {
             command.contains("hey jarvis") -> "Ji, main sun raha hoon. Aap kya karna chahte hain?"
             command in listOf("hi", "hello", "hey", "नमस्ते", "हेलो") -> "Namaste! Main JARVIS INFINITY hoon. Aapki kya madad karun?"
@@ -284,6 +313,28 @@ class MainActivity : Activity() {
         }
         output.text = reply
         speak(reply)
+    }
+
+    private fun launchInstalledApp(query: String): Boolean {
+        val normalized = query.lowercase(Locale.ROOT).trim()
+        return try {
+            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+            val match = apps.firstOrNull {
+                it.loadLabel(packageManager).toString().lowercase(Locale.ROOT) == normalized
+            } ?: apps.firstOrNull {
+                it.loadLabel(packageManager).toString().lowercase(Locale.ROOT).contains(normalized)
+            }
+            val launch = match?.activityInfo?.let {
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setClassName(it.packageName, it.name)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } ?: return false
+            startActivity(launch)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun openWebPage(url: String) {
