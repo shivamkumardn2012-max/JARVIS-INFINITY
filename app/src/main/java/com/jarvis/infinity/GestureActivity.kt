@@ -3,6 +3,7 @@ package com.jarvis.infinity
 import android.Manifest
 import androidx.activity.ComponentActivity
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Size
@@ -75,6 +76,11 @@ class GestureActivity : ComponentActivity() {
         val background = Button(this).apply {
             text = "RUN GESTURES IN BACKGROUND"
             setOnClickListener {
+                if (VoiceControlAccessibilityService.instance == null) {
+                    status.text = "Pehle Voice Access Control accessibility permission enable karein."
+                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    return@setOnClickListener
+                }
                 try {
                     ProcessCameraProvider.getInstance(this@GestureActivity).get().unbindAll()
                     backgroundStarted = true
