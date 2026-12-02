@@ -33,6 +33,7 @@ class GestureActivity : ComponentActivity() {
     private var lastGesture = ""
     private var lastGestureAt = 0L
     private var backgroundStarted = false
+    private val fingerDetector by lazy { FingerGestureDetector(this) }
     private val faceDetector by lazy {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
             .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
@@ -134,6 +135,7 @@ class GestureActivity : ComponentActivity() {
     private fun analyzeFrame(proxy: androidx.camera.core.ImageProxy) {
         val mediaImage = proxy.image
         if (mediaImage == null) { proxy.close(); return }
+        val fingerGesture = try { fingerDetector.detect(proxy) } catch (_: Exception) { null }
         val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
         val faceTask = faceDetector.process(image)
         val poseTask = poseDetector.process(image)
@@ -152,7 +154,7 @@ class GestureActivity : ComponentActivity() {
                     val rightEye = face.rightEyeOpenProbability
                     if (leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f) gesture = "Both eyes blink detected"
                 }
-                var handText = "Hands: raise one hand in camera view"
+                var handText = fingerGesture?.let { "Finger gesture: $it" } ?: "Finger: show your hand clearly"
                 var bothHandsRaised = false
                 if (pose != null) {
                     val lw = pose.getPoseLandmark(PoseLandmark.LEFT_WRIST)
@@ -180,7 +182,16 @@ class GestureActivity : ComponentActivity() {
                         if (g != lastGesture || now - lastGestureAt > 2500L) {
                             lastGesture = g
                             lastGestureAt = now
-                            val action = when (g) {
+                            val fingerAction = when (fingerGesture) {
+                                "ONE_FINGER" -> "tap center"
+                                "TWO_FINGERS" -> "back"
+                                "THREE_FINGERS" -> "home"
+                                "FOUR_FINGERS" -> "scroll down"
+                                "OPEN_HAND" -> "scroll up"
+                                "FIST" -> "pause gestures"
+                                else -> ""
+                            }
+                            val action = if (fingerAction.isNotEmpty()) fingerAction else when (g) {
                                 "LEFT HAND RAISED" -> "scroll up"
                                 "RIGHT HAND RAISED" -> "scroll down"
                                 "Head turned LEFT" -> "back"
@@ -188,9 +199,9 @@ class GestureActivity : ComponentActivity() {
                                 "Both eyes blink detected" -> "tap center"
                                 else -> ""
                             }
-                            if (g == "BOTH HANDS RAISED") {
+                            if (action == "pause gestures" || g == "BOTH HANDS RAISED") {
                                 try { ProcessCameraProvider.getInstance(this@GestureActivity).get().unbindAll() } catch (_: Exception) { }
-                                status.text = "Gesture mode stopped • Both hands raised"
+                                status.text = "Gesture mode stopped • Pause gesture detected"
                             } else if (action.isNotEmpty()) {
                                 val service = VoiceControlAccessibilityService.instance
                                 val completed = service?.performVoiceCommand(action) == true
@@ -212,6 +223,7 @@ class GestureActivity : ComponentActivity() {
         }
         faceDetector.close()
         poseDetector.close()
+        fingerDetector.close()
         cameraExecutor.shutdown()
         super.onDestroy()
     }
