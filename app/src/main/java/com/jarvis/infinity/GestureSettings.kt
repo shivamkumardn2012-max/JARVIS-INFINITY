@@ -18,6 +18,11 @@ object GestureSettings {
             "Screenshot" -> "screenshot"
             "Volume up" -> "volume up"
             "Volume down" -> "volume down"
+            "Zoom in" -> "zoom in"
+            "Zoom out" -> "zoom out"
+            "Swipe left" -> "swipe left"
+            "Swipe right" -> "swipe right"
+            "Media play/pause" -> "media play/pause"
             "Pause gestures" -> "pause gestures"
             "Disable" -> ""
             else -> fallback
