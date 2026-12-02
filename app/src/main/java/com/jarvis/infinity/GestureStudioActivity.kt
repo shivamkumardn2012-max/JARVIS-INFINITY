@@ -22,6 +22,8 @@ class GestureStudioActivity : Activity() {
         "OPEN_HAND" to "Open hand",
         "FIST" to "Fist",
         "PINCH" to "Pinch (thumb + index)",
+        "PINCH_IN" to "Pinch inward (zoom out)",
+        "PINCH_OUT" to "Pinch outward (zoom in)",
         "THUMBS_UP" to "Thumbs up",
         "THUMBS_DOWN" to "Thumbs down",
         "WAVE" to "Wave hand",
