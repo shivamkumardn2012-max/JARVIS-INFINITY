@@ -17,7 +17,8 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity android:name=".ChatActivity" android:exported="false" />
-        <activity android:name=".GestureActivity" android:exported="false" />\n        <activity android:name=".GestureStudioActivity" android:exported="false" />
+        <activity android:name=".GestureActivity" android:exported="false" />
+        <activity android:name=".GestureStudioActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
