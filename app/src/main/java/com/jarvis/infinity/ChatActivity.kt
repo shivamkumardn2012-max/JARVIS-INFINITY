@@ -244,6 +244,15 @@ class ChatActivity : Activity() {
     }
 
     private fun startVoice() {
+        if (!PrivacyDisclosure.hasConsent(this, "speech_recognition")) {
+            PrivacyDisclosure.requireConsent(
+                this,
+                "speech_recognition",
+                "Speech recognition data sharing",
+                "When you tap the microphone or start voice input, JARVIS asks Android's speech-recognition service to process the audio and return recognized text. That service may be provided by Google or another device provider and may process audio under its own terms and privacy policy. Do not speak passwords, payment details or other sensitive information. You can choose Not now to cancel."
+            ) { startVoice() }
+            return
+        }
         try {
             val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
