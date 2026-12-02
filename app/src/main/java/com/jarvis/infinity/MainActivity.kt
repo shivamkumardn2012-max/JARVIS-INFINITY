@@ -5,6 +5,10 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
@@ -136,6 +140,19 @@ class MainActivity : Activity() {
             text = "🔊 TEST VOICE"
             setOnClickListener { speak("Namaste! JARVIS INFINITY ki voice kaam kar rahi hai.") }
         }
+        val deviceStatusButton = Button(this).apply {
+            text = "🔋 BATTERY & NETWORK STATUS"
+            setOnClickListener { showDeviceStatus() }
+        }
+        val emergencyStopButton = Button(this).apply {
+            text = "🛑 EMERGENCY STOP • ALL BACKGROUND MODES"
+            setOnClickListener {
+                stopService(Intent(this@MainActivity, VoiceAssistantService::class.java))
+                stopService(Intent(this@MainActivity, GestureBackgroundService::class.java))
+                output.text = "Emergency Stop: background voice aur camera gesture services band kar di gayi hain."
+                speak("Emergency stop. Background controls stopped.")
+            }
+        }
         val stopButton = Button(this).apply {
             text = "STOP BACKGROUND ASSISTANT"
             setOnClickListener {
@@ -156,6 +173,8 @@ class MainActivity : Activity() {
         layout.addView(screenReadButton)
         layout.addView(accessibilityButton)
         layout.addView(testButton)
+        layout.addView(deviceStatusButton)
+        layout.addView(emergencyStopButton)
         layout.addView(stopButton)
         layout.addView(output)
         setContentView(layout)
@@ -254,6 +273,11 @@ class MainActivity : Activity() {
 
     private fun handleCommand(raw: String) {
         val command = raw.lowercase(Locale.ROOT)
+        if (command.contains("brightness") || command.contains("ब्राइटनेस")) {
+            val increase = command.contains("up") || command.contains("increase") || command.contains("बढ़ाओ") || command.contains("ज्यादा")
+            val decrease = command.contains("down") || command.contains("decrease") || command.contains("कम") || command.contains("घटाओ")
+            if (increase || decrease) { changeBrightness(increase); return }
+        }
         val accessibilityHandled = VoiceControlAccessibilityService.instance?.performVoiceCommand(command)
         if (accessibilityHandled == true) {
             val confirmation = "Command execute kar di."
@@ -328,6 +352,39 @@ class MainActivity : Activity() {
         }
         output.text = reply
         speak(reply)
+    }
+
+    private fun changeBrightness(increase: Boolean) {
+        if (!Settings.System.canWrite(this)) {
+            output.text = "Brightness control ke liye Modify system settings permission allow karein."
+            try { startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))) }
+            catch (_: Exception) { output.text = "Brightness permission settings open nahi hui." }
+            return
+        }
+        try {
+            val current = Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
+            val next = (current + if (increase) 25 else -25).coerceIn(10, 255)
+            Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, next)
+            output.text = "Screen brightness " + ((next * 100) / 255) + "% set kar di."
+            speak("Brightness updated.")
+        } catch (_: Exception) { output.text = "Is device par system brightness change nahi ho payi." }
+    }
+
+    private fun showDeviceStatus() {
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val percent = if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = manager.activeNetwork
+        val caps = if (network != null) manager.getNetworkCapabilities(network) else null
+        val connection = when {
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "Mobile data"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet"
+            else -> "Offline / unknown"
+        }
+        output.text = "Battery: " + (if (percent >= 0) "$percent%" else "Unavailable") + "\nNetwork: " + connection
     }
 
     private fun launchInstalledApp(query: String): Boolean {
