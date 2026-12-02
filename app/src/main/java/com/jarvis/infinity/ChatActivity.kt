@@ -315,12 +315,6 @@ class ChatActivity : Activity() {
         messages.addView(box, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 10) })
     }
 
-    override fun onDestroy() {
-        tts?.shutdown()
-        executor.shutdown()
-        super.onDestroy()
-    }
-
     private fun startVoice() {
         if (!PrivacyDisclosure.hasConsent(this, "speech_recognition")) {
             PrivacyDisclosure.requireConsent(
@@ -381,6 +375,7 @@ class ChatActivity : Activity() {
     }
 
     override fun onDestroy() {
+        tts?.shutdown()
         executor.shutdownNow()
         super.onDestroy()
     }
