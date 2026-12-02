@@ -158,6 +158,9 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     "FOUR_FINGERS" -> "scroll down"
                     "OPEN_HAND" -> "scroll up"
                     "FIST" -> "pause gestures"
+                    "PINCH" -> "tap center"
+                    "THUMBS_UP" -> "volume up"
+                    "THUMBS_DOWN" -> "volume down"
                     else -> when {
                     blinkDetected -> "tap center"
                     gesture == "LEFT HAND RAISED" -> "scroll up"
