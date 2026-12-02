@@ -151,7 +151,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     stopSelf()
                     return@addOnCompleteListener
                 }
-                val action = when (fingerGesture) {
+                val defaultAction = when (fingerGesture) {
                     "ONE_FINGER" -> "tap center"
                     "TWO_FINGERS" -> "back"
                     "THREE_FINGERS" -> "home"
@@ -167,7 +167,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     else -> ""
                     }
                 }
-                if (action == "pause gestures") {
+                val action = if (fingerGesture != null) GestureSettings.resolve(this, fingerGesture, defaultAction) else defaultAction\n                if (action == "pause gestures") {
                     stopSelf()
                     return@addOnCompleteListener
                 }
