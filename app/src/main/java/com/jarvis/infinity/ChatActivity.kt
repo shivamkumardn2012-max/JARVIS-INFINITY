@@ -57,7 +57,7 @@ class ChatActivity : Activity() {
         modeLabel = TextView(this).apply { text = "Selected AI: Gemini"; textSize = 12f; setTextColor(accent); setPadding(4, 0, 4, 10) }
         root.addView(modeLabel)
 
-        val scroll = ScrollView(this).apply { fillViewport = true }
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         messages = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 6, 2, 12) }
         scroll.addView(messages)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
