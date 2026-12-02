@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.media.AudioManager
+import android.view.KeyEvent
 
 class VoiceControlAccessibilityService : AccessibilityService() {
     companion object {
@@ -36,6 +37,7 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
             command in listOf("zoom in", "pinch out", "ज़ूम इन") -> performZoom(true)
             command in listOf("zoom out", "pinch in", "ज़ूम आउट") -> performZoom(false)
+            command in listOf("media play/pause", "play pause", "toggle playback", "music play pause") -> toggleMediaPlayback()
             command in listOf("volume up", "increase volume", "turn volume up", "आवाज बढ़ाओ") -> adjustVolume(AudioManager.ADJUST_RAISE)
             command in listOf("volume down", "decrease volume", "turn volume down", "आवाज कम करो") -> adjustVolume(AudioManager.ADJUST_LOWER)
             command in listOf("mute", "mute volume", "आवाज बंद करो") -> adjustVolume(AudioManager.ADJUST_MUTE)
@@ -88,6 +90,12 @@ class VoiceControlAccessibilityService : AccessibilityService() {
         builder.addStroke(GestureDescription.StrokeDescription(left, 0, 350))
         builder.addStroke(GestureDescription.StrokeDescription(right, 0, 350))
         return dispatchGesture(builder.build(), null, null)
+    }
+    private fun toggleMediaPlayback(): Boolean {
+        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+        return true
     }
     private fun adjustVolume(direction: Int): Boolean {
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
