@@ -101,7 +101,7 @@ class MainActivity : Activity() {
                 if (command.isNotEmpty()) handleCommand(command)
             }
         }
-        val testButton = Button(this).apply {
+        val gestureButton = Button(this).apply {\n            text = "✋ HAND + FACE GESTURE MODE"\n            setOnClickListener { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) }\n        }\n        val testButton = Button(this).apply {
             text = "🔊 TEST VOICE"
             setOnClickListener { speak("Namaste! JARVIS INFINITY ki voice kaam kar rahi hai.") }
         }
