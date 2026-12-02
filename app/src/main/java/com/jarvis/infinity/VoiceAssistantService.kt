@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.MotionEvent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -81,19 +83,25 @@ class VoiceAssistantService : Service() {
 
     private fun showFloatingButton() {
         if (!Settings.canDrawOverlays(this) || bubble != null) return
+        val size = (58 * resources.displayMetrics.density).toInt()
         val view = TextView(this).apply {
-            text = "J"
-            textSize = 22f
+            text = "✦"
+            textSize = 30f
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(0, 145, 190))
             gravity = Gravity.CENTER
-            setPadding(18, 12, 18, 12)
-            elevation = 12f
-            setOnClickListener { openVoiceScreen() }
+            contentDescription = "JARVIS floating voice button. Tap to speak."
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(0, 220, 255), Color.rgb(28, 72, 190), Color.rgb(92, 35, 180))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke((2 * resources.displayMetrics.density).toInt(), Color.rgb(150, 245, 255))
+            }
+            elevation = 18f
         }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            size,
+            size,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
@@ -102,6 +110,44 @@ class VoiceAssistantService : Service() {
             x = 12
             y = 0
         }
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
+        var dragged = false
+        view.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    dragged = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (kotlin.math.abs(dx) > 7 || kotlin.math.abs(dy) > 7) dragged = true
+                    if (dragged) {
+                        params.x = (startX - dx.toInt()).coerceAtLeast(0)
+                        params.y = (startY + dy.toInt()).coerceAtLeast(0)
+                        try { windowManager.updateViewLayout(view, params) } catch (_: Exception) { }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!dragged) {
+                        view.performClick()
+                        openVoiceScreen()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> true
+                else -> false
+            }
+        }
+        view.setOnClickListener { openVoiceScreen() }
         try {
             windowManager.addView(view, params)
             bubble = view
