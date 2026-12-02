@@ -20,6 +20,8 @@ class FingerGestureDetector(context: Context) {
     private var lastWaveAt = 0L
     private var previousTwoFingerX = -1f
     private var lastTwoFingerSwipeAt = 0L
+    private var previousTwoFingerX = -1f
+    private var lastTwoFingerSwipeAt = 0L
     private fun detector(): HandLandmarker {
         return landmarker ?: HandLandmarker.createFromOptions(appContext,
             HandLandmarker.HandLandmarkerOptions.builder()
