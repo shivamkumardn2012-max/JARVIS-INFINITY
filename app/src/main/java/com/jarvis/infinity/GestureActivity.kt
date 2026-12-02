@@ -172,6 +172,8 @@ class GestureActivity : ComponentActivity() {
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
                     if (leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f) gesture = "Both eyes blink detected"
+                    val smile = face.smilingProbability
+                    if (smile != null && smile > 0.90f) gesture = "SMILE_FACE"
                 }
                 var handText = fingerGesture?.let { "Finger gesture: $it" } ?: "Finger: show your hand clearly"
                 var bothHandsRaised = false
@@ -221,12 +223,16 @@ class GestureActivity : ComponentActivity() {
                                 else -> ""
                             }
                             val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""
-                            val action = if (fingerAction.isNotEmpty()) fingerAction else when (g) {
-                                "LEFT HAND RAISED" -> "scroll up"
-                                "RIGHT HAND RAISED" -> "scroll down"
+                            val faceDefaultAction = when (g) {
                                 "Head turned LEFT" -> "back"
                                 "Head turned RIGHT" -> "recent apps"
-                                "Both eyes blink detected" -> "tap center"
+                                "Both eyes blink detected", "SMILE_FACE" -> "tap center"
+                                else -> ""
+                            }
+                            val faceAction = if (faceDefaultAction.isNotEmpty()) GestureSettings.resolve(this@GestureActivity, g, faceDefaultAction) else ""
+                            val action = if (fingerAction.isNotEmpty()) fingerAction else if (faceAction.isNotEmpty()) faceAction else when (g) {
+                                "LEFT HAND RAISED" -> "scroll up"
+                                "RIGHT HAND RAISED" -> "scroll down"
                                 else -> ""
                             }
                             if (action == "pause gestures" || g == "BOTH HANDS RAISED") {
