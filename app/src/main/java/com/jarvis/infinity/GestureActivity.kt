@@ -194,7 +194,7 @@ class GestureActivity : ComponentActivity() {
                 val h = handText
                 runOnUiThread {
                     detail.text = "$f\n$h"
-                    if (g.isNotEmpty()) {
+                    if (g.isNotEmpty() || fingerGesture != null) {
                         status.text = "Detected: $g"
                         val now = System.currentTimeMillis()
                         if (g != lastGesture || now - lastGestureAt > 2500L) {
