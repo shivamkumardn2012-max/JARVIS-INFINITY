@@ -38,7 +38,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!intent.getBooleanExtra(EXTRA_SHOW_CONTROLS, false)) {
-            startActivity(Intent(this, ChatActivity::class.java))
+            startActivity(Intent(this, ChatActivity::class.java).putExtra(EXTRA_START_VOICE, intent.getBooleanExtra(EXTRA_START_VOICE, false)))
             finish()
             return
         }
