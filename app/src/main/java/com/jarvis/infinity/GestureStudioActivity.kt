@@ -15,6 +15,8 @@ class GestureStudioActivity : Activity() {
     private val gestures = listOf(
         "ONE_FINGER" to "One finger",
         "TWO_FINGERS" to "Two fingers",
+        "TWO_FINGER_SWIPE_LEFT" to "Two-finger swipe left",
+        "TWO_FINGER_SWIPE_RIGHT" to "Two-finger swipe right",
         "THREE_FINGERS" to "Three fingers",
         "FOUR_FINGERS" to "Four fingers",
         "OPEN_HAND" to "Open hand",
@@ -31,7 +33,7 @@ class GestureStudioActivity : Activity() {
     private val choices = listOf(
         "Default", "Tap center", "Back", "Home", "Scroll up", "Scroll down",
         "Recent apps", "Notifications", "Quick settings", "Screenshot",
-        "Volume up", "Volume down", "Zoom in", "Zoom out", "Pause gestures", "Disable"
+        "Volume up", "Volume down", "Zoom in", "Zoom out", "Swipe left", "Swipe right", "Media play/pause", "Pause gestures", "Disable"
     )
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
