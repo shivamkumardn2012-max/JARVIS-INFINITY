@@ -1,0 +1,37 @@
+package com.jarvis.infinity
+import android.app.Activity
+import android.os.Bundle
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+
+class GestureStudioActivity : Activity() {
+    private val gestures=listOf("ONE_FINGER" to "One finger","TWO_FINGERS" to "Two fingers",
+        "THREE_FINGERS" to "Three fingers","FOUR_FINGERS" to "Four fingers","OPEN_HAND" to "Open hand","FIST" to "Fist")
+    private val choices=listOf("Default","Tap center","Back","Home","Scroll up","Scroll down","Recent apps","Pause gestures","Disable")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(18,20,18,20); setBackgroundColor(Color.rgb(10,16,30)) }
+        root.addView(TextView(this).apply { text="JARVIS • CUSTOM GESTURE STUDIO"; textSize=21f; setTextColor(Color.CYAN); gravity=Gravity.CENTER })
+        root.addView(TextView(this).apply { text="Har gesture ke liye apna action chunein."; textSize=14f; setTextColor(Color.WHITE); setPadding(4,12,4,14) })
+        val controls=mutableMapOf<String,Spinner>()
+        gestures.forEach { (key,label) ->
+            root.addView(TextView(this).apply { text=label; textSize=16f; setTextColor(Color.WHITE); setPadding(0,10,0,3) })
+            val spinner=Spinner(this)
+            spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,choices)
+            spinner.setSelection(choices.indexOf(GestureSettings.get(this,key)).coerceAtLeast(0))
+            root.addView(spinner); controls[key]=spinner
+        }
+        root.addView(Button(this).apply { text="SAVE GESTURE SETTINGS"; setOnClickListener {
+            controls.forEach { (key,spinner)->GestureSettings.save(this@GestureStudioActivity,key,spinner.selectedItem.toString()) }
+            Toast.makeText(this@GestureStudioActivity,"Gesture settings saved",Toast.LENGTH_SHORT).show(); finish()
+        }})
+        root.addView(Button(this).apply { text="CLOSE"; setOnClickListener { finish() } })
+        setContentView(root)
+    }
+}
