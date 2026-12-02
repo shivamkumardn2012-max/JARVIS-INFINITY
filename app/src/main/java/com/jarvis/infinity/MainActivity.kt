@@ -17,6 +17,7 @@ import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.view.Gravity
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.EditText
@@ -396,14 +397,13 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 8, 20, 0) }
         val phrase = EditText(this).apply { hint = "Your phrase, e.g. start focus mode" }
         val actions = arrayOf("home", "back", "recent apps", "notifications", "quick settings", "screenshot", "scroll up", "scroll down", "swipe left", "swipe right", "volume up", "volume down", "media play/pause", "brightness up", "brightness down")
-        val selected = BooleanArray(actions.size)
-        box.addView(TextView(this).apply { text = "Say this phrase:"; setTextColor(Color.DKGRAY) })
-        box.addView(phrase)
+        val checks = actions.map { action -> CheckBox(this).apply { text = action; setTextColor(Color.DKGRAY); box.addView(this) } }
+        box.addView(TextView(this).apply { text = "Say this phrase:"; setTextColor(Color.DKGRAY) }, 0)
+        box.addView(phrase, 1)
         AlertDialog.Builder(this).setTitle("Create a smart automation").setView(box)
-            .setMultiChoiceItems(actions, selected) { _, which, checked -> selected[which] = checked }
             .setPositiveButton("Save automation") { _, _ ->
                 val key = phrase.text.toString().trim().lowercase(Locale.ROOT)
-                val chosen = actions.filterIndexed { index, _ -> selected[index] }
+                val chosen = actions.filterIndexed { index, _ -> checks[index].isChecked }
                 if (key.length >= 3 && chosen.isNotEmpty()) {
                     getSharedPreferences("jarvis_custom_voice_commands", MODE_PRIVATE).edit()
                         .putString(key, chosen.joinToString("||")).apply()
