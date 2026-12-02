@@ -209,7 +209,8 @@ class GestureActivity : ComponentActivity() {
                                 "FIST" -> "pause gestures"
                                 else -> ""
                             }
-                            val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""\n                            val action = if (fingerAction.isNotEmpty()) fingerAction else when (g) {
+                            val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""
+                            val action = if (fingerAction.isNotEmpty()) fingerAction else when (g) {
                                 "LEFT HAND RAISED" -> "scroll up"
                                 "RIGHT HAND RAISED" -> "scroll down"
                                 "Head turned LEFT" -> "back"
