@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private var ttsReady = false
     private lateinit var output: TextView
     private lateinit var input: EditText
+    private var pendingEnableAssistant = false
 
     companion object {
         private const val REQUEST_MIC = 200
@@ -126,6 +127,7 @@ class MainActivity : Activity() {
 
     private fun enableBackgroundAssistant() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingEnableAssistant = true
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
             return
         }
@@ -141,7 +143,7 @@ class MainActivity : Activity() {
     private fun startVoiceService() {
         try {
             val serviceIntent = Intent(this, VoiceAssistantService::class.java)
-            androidx.core.content.ContextCompat.startForegroundService(this, serviceIntent)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
             output.text = "Hey JARVIS aur floating button start ho rahe hain. Notification visible rahegi."
             speak("Hey JARVIS assistant ready hai.")
         } catch (e: Exception) {
@@ -151,6 +153,7 @@ class MainActivity : Activity() {
 
     private fun startVoiceInput() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingEnableAssistant = false
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
             return
         }
@@ -176,7 +179,8 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_MIC) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                enableBackgroundAssistant()
+                if (pendingEnableAssistant) enableBackgroundAssistant() else launchSpeechRecognition()
+                pendingEnableAssistant = false
             } else {
                 output.text = "Microphone permission ke bina voice activation kaam nahi karega."
             }
