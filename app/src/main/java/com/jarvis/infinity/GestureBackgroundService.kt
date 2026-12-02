@@ -131,6 +131,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     val face = faces[0]
                     if (face.headEulerAngleY > 25f) gesture = "Head turned LEFT"
                     else if (face.headEulerAngleY < -25f) gesture = "Head turned RIGHT"
+                    else if (face.headEulerAngleX > 20f) gesture = "Head tilted DOWN"
+                    else if (face.headEulerAngleX < -20f) gesture = "Head tilted UP"
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
                     blinkDetected = leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f
@@ -175,6 +177,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     gesture == "SMILE_FACE" -> GestureSettings.resolve(this, "SMILE_FACE", "tap center")
                     gesture == "Head turned LEFT" -> GestureSettings.resolve(this, "Head turned LEFT", "back")
                     gesture == "Head turned RIGHT" -> GestureSettings.resolve(this, "Head turned RIGHT", "recent apps")
+                    gesture == "Head tilted UP" -> GestureSettings.resolve(this, "Head tilted UP", "scroll up")
+                    gesture == "Head tilted DOWN" -> GestureSettings.resolve(this, "Head tilted DOWN", "scroll down")
                     gesture == "LEFT HAND RAISED" -> "scroll up"
                     gesture == "RIGHT HAND RAISED" -> "scroll down"
                     else -> ""
