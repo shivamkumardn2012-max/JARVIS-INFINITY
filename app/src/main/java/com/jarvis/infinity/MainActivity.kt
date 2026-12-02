@@ -226,8 +226,10 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) {
-            window.decorView.post { startVoiceInput() }
+        if (!intent.getBooleanExtra(EXTRA_SHOW_CONTROLS, false)) {
+            startActivity(Intent(this, ChatActivity::class.java)
+                .putExtra(EXTRA_START_VOICE, intent.getBooleanExtra(EXTRA_START_VOICE, false)))
+            finish()
         }
     }
 
