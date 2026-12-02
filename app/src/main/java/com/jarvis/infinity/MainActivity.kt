@@ -4,12 +4,12 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.graphics.Color
-import android.net.Uri
-import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
@@ -29,87 +29,124 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_MIC = 200
         private const val REQUEST_SPEECH = 201
+        private const val REQUEST_OVERLAY = 202
+        const val EXTRA_START_VOICE = "start_voice"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+        buildScreen()
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val hindi = tts?.setLanguage(Locale("hi", "IN"))
-                if (hindi == TextToSpeech.LANG_MISSING_DATA ||
-                    hindi == TextToSpeech.LANG_NOT_SUPPORTED) {
+                val result = tts?.setLanguage(Locale("hi", "IN"))
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                     tts?.setLanguage(Locale.US)
                 }
                 ttsReady = true
                 speak("Namaste! Main JARVIS INFINITY hoon.")
             } else {
-                Toast.makeText(this, "Text to speech engine start nahi hua. Phone ki Text-to-speech settings check karein.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Text-to-speech engine available nahi hai.", Toast.LENGTH_LONG).show()
             }
         }
+        if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) {
+            window.decorView.post { startVoiceInput() }
+        }
+    }
 
+    private fun buildScreen() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(28, 48, 28, 28)
+            setPadding(28, 36, 28, 28)
             setBackgroundColor(Color.rgb(12, 18, 35))
         }
-
         val title = TextView(this).apply {
             text = "JARVIS INFINITY"
             textSize = 28f
             setTextColor(Color.CYAN)
             gravity = Gravity.CENTER
         }
-
         val subtitle = TextView(this).apply {
             text = "Voice Assistant • Hindi / English"
             textSize = 16f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-
         input = EditText(this).apply {
             hint = "Type a command..."
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setSingleLine(true)
         }
-
         output = TextView(this).apply {
-            text = "Namaste! Main JARVIS hoon. Bolo ya command type karo."
+            text = "Namaste! Hey JARVIS enable karo ya mic button dabao."
             textSize = 16f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(8, 28, 8, 28)
+            setPadding(8, 22, 8, 22)
         }
-
+        val enableButton = Button(this).apply {
+            text = "ENABLE HEY JARVIS + FLOATING BUTTON"
+            setOnClickListener { enableBackgroundAssistant() }
+        }
         val micButton = Button(this).apply {
             text = "🎤 SPEAK TO JARVIS"
             setOnClickListener { startVoiceInput() }
         }
-
-        val button = Button(this).apply {
+        val executeButton = Button(this).apply {
             text = "EXECUTE"
             setOnClickListener {
                 val command = input.text.toString().trim()
                 if (command.isNotEmpty()) handleCommand(command)
             }
         }
-
-        val testVoiceButton = Button(this).apply {
+        val testButton = Button(this).apply {
             text = "🔊 TEST VOICE"
             setOnClickListener { speak("Namaste! JARVIS INFINITY ki voice kaam kar rahi hai.") }
         }
-
+        val stopButton = Button(this).apply {
+            text = "STOP BACKGROUND ASSISTANT"
+            setOnClickListener {
+                stopService(Intent(this@MainActivity, VoiceAssistantService::class.java))
+                output.text = "Background assistant band kar diya gaya."
+                speak("Background assistant band kar diya.")
+            }
+        }
         layout.addView(title)
         layout.addView(subtitle)
+        layout.addView(enableButton)
         layout.addView(micButton)
         layout.addView(input)
-        layout.addView(button)
-        layout.addView(testVoiceButton)
+        layout.addView(executeButton)
+        layout.addView(testButton)
+        layout.addView(stopButton)
         layout.addView(output)
         setContentView(layout)
+    }
+
+    private fun enableBackgroundAssistant() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            output.text = "Floating button ke liye 'Display over other apps' permission allow karein."
+            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+            startActivityForResult(intent, REQUEST_OVERLAY)
+            return
+        }
+        startVoiceService()
+    }
+
+    private fun startVoiceService() {
+        try {
+            val serviceIntent = Intent(this, VoiceAssistantService::class.java)
+            androidx.core.content.ContextCompat.startForegroundService(this, serviceIntent)
+            output.text = "Hey JARVIS aur floating button start ho rahe hain. Notification visible rahegi."
+            speak("Hey JARVIS assistant ready hai.")
+        } catch (e: Exception) {
+            output.text = "Assistant start nahi hua: " + (e.message ?: "unknown error")
+        }
     }
 
     private fun startVoiceInput() {
@@ -139,9 +176,9 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_MIC) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                launchSpeechRecognition()
+                enableBackgroundAssistant()
             } else {
-                output.text = "Voice input ke liye microphone permission zaroori hai."
+                output.text = "Microphone permission ke bina voice activation kaam nahi karega."
             }
         }
     }
@@ -149,83 +186,69 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android, retained for broad device compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK) {
+        if (requestCode == REQUEST_OVERLAY) {
+            if (Settings.canDrawOverlays(this)) startVoiceService()
+            else output.text = "Floating button ke liye overlay permission allow nahi hui."
+        } else if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (!spoken.isNullOrBlank()) {
                 input.setText(spoken)
                 handleCommand(spoken)
-            } else {
-                output.text = "Awaaz samajh nahi aayi. Dobara boliye."
-            }
+            } else output.text = "Awaaz samajh nahi aayi. Dobara boliye."
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) {
+            window.decorView.post { startVoiceInput() }
         }
     }
 
     private fun handleCommand(raw: String) {
         val command = raw.lowercase(Locale.ROOT)
-        val reply: String
-
-        when {
-            command in listOf("hi", "hello", "hey", "नमस्ते", "हेलो") ->
-                reply = "Namaste! Main JARVIS INFINITY hoon. Aapki kya madad karun?"
-
-            command.contains("time") || command.contains("समय") ->
-                reply = "Abhi samay hai " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
-
-            command.contains("date") || command.contains("तारीख") ->
-                reply = "Aaj ki tareekh hai " + SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date())
-
-            command == "help" || command.contains("commands") || command.contains("मदद") ->
-                reply = "Abhi main ye commands samajh sakta hoon: hello, time, date, open settings, open youtube, open google."
-
+        val reply = when {
+            command.contains("hey jarvis") -> "Ji, main sun raha hoon. Aap kya karna chahte hain?"
+            command in listOf("hi", "hello", "hey", "नमस्ते", "हेलो") -> "Namaste! Main JARVIS INFINITY hoon. Aapki kya madad karun?"
+            command.contains("time") || command.contains("समय") -> "Abhi samay hai " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
+            command.contains("date") || command.contains("तारीख") -> "Aaj ki tareekh hai " + SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date())
+            command == "help" || command.contains("commands") || command.contains("मदद") -> "Commands: hello, time, date, open settings, open youtube, open google."
             command.contains("open settings") || command.contains("सेटिंग") -> {
-                reply = "Settings khol raha hoon."
-                output.text = reply
-                speak(reply)
-                try {
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
-                } catch (_: Exception) {
-                    output.text = "Settings open nahi ho payi."
-                }
+                val message = "Settings khol raha hoon."
+                output.text = message
+                speak(message)
+                try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { output.text = "Settings open nahi ho payi." }
                 return
             }
-
             command.contains("open youtube") || command.contains("youtube kholo") -> {
-                reply = "YouTube khol raha hoon."
-                output.text = reply
-                speak(reply)
+                val message = "YouTube khol raha hoon."
+                output.text = message
+                speak(message)
                 openWebPage("https://www.youtube.com")
                 return
             }
-
             command.contains("open google") || command.contains("google kholo") -> {
-                reply = "Google khol raha hoon."
-                output.text = reply
-                speak(reply)
+                val message = "Google khol raha hoon."
+                output.text = message
+                speak(message)
                 openWebPage("https://www.google.com")
                 return
             }
-
-            else -> reply = "Maaf kijiye, ye command abhi mujhe samajh nahi aayi. Supported commands dekhne ke liye Help likhiye."
+            else -> "Maaf kijiye, ye command abhi mujhe samajh nahi aayi. Help likhiye."
         }
-
         output.text = reply
         speak(reply)
     }
 
     private fun openWebPage(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
-            output.text = "Link open nahi ho paya."
-        }
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (_: Exception) { output.text = "Link open nahi ho paya." }
     }
 
     private fun speak(message: String) {
-        if (ttsReady) {
-            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
-        } else {
-            output.text = "$message\n\nVoice engine abhi ready nahi hai. TEST VOICE dabakar dobara try karein."
-        }
+        if (ttsReady) tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+        else output.text = "$message\nVoice engine abhi ready nahi hai."
     }
 
     override fun onDestroy() {
