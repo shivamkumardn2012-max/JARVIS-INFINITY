@@ -100,6 +100,17 @@ class MainActivity : Activity() {
             text = "ENABLE HEY JARVIS + FLOATING BUTTON"
             setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "background_mic", "Microphone & Hey JARVIS", "When enabled, JARVIS keeps a foreground microphone service active to listen for the phrase Hey JARVIS. Audio is handled by the Android speech-recognition service; recognition may be processed by your device or its configured provider. A persistent notification is shown. You can stop listening using STOP BACKGROUND ASSISTANT.") { enableBackgroundAssistant() } }
         }
+        val languageButton = Button(this).apply {
+            fun refresh() { text = "VOICE LANGUAGE: " + if (getSharedPreferences("jarvis_voice", MODE_PRIVATE).getString("language", "en-IN") == "hi-IN") "HINDI" else "ENGLISH" }
+            refresh()
+            setOnClickListener {
+                val prefs = getSharedPreferences("jarvis_voice", MODE_PRIVATE)
+                val next = if (prefs.getString("language", "en-IN") == "hi-IN") "en-IN" else "hi-IN"
+                prefs.edit().putString("language", next).apply()
+                refresh()
+                Toast.makeText(this@MainActivity, "Voice language: " + if (next == "hi-IN") "Hindi" else "English", Toast.LENGTH_SHORT).show()
+            }
+        }
         val micButton = Button(this).apply {
             text = "🎤 SPEAK TO JARVIS"
             setOnClickListener { startVoiceInput() }
@@ -164,6 +175,7 @@ class MainActivity : Activity() {
         layout.addView(title)
         layout.addView(subtitle)
         layout.addView(enableButton)
+        layout.addView(languageButton)
         layout.addView(micButton)
         layout.addView(input)
         layout.addView(executeButton)
@@ -223,8 +235,9 @@ class MainActivity : Activity() {
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                val language = getSharedPreferences("jarvis_voice", MODE_PRIVATE).getString("language", "en-IN") ?: "en-IN"
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
                 putExtra(RecognizerIntent.EXTRA_PROMPT, "JARVIS ko command boliye")
             }
             startActivityForResult(intent, REQUEST_SPEECH)
