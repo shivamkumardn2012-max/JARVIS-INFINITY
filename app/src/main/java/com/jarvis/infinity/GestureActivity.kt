@@ -1,0 +1,170 @@
+package com.jarvis.infinity
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Bundle
+import android.util.Size
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Button
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.pose.PoseDetection
+import com.google.mlkit.vision.pose.PoseDetectorOptions
+import com.google.mlkit.vision.pose.PoseLandmark
+import java.util.concurrent.Executors
+
+class GestureActivity : Activity() {
+    private lateinit var previewView: PreviewView
+    private lateinit var status: TextView
+    private lateinit var detail: TextView
+    private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private var lastGesture = ""
+    private var lastGestureAt = 0L
+    private val faceDetector by lazy {
+        FaceDetection.getClient(FaceDetectorOptions.Builder()
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL).build())
+    }
+    private val poseDetector by lazy {
+        PoseDetection.getClient(PoseDetectorOptions.Builder()
+            .setDetectorMode(PoseDetectorOptions.STREAM_MODE).build())
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(10, 16, 30))
+            setPadding(12, 16, 12, 12)
+        }
+        val title = TextView(this).apply {
+            text = "JARVIS • GESTURE CONTROL"
+            textSize = 21f
+            setTextColor(Color.CYAN)
+            gravity = Gravity.CENTER
+        }
+        previewView = PreviewView(this).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+        status = TextView(this).apply {
+            text = "Camera start ho rahi hai..."
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(8, 16, 8, 8)
+        }
+        detail = TextView(this).apply {
+            text = "Haath camera ke saamne rakhein ya head ko left/right ghumayein."
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(8, 8, 8, 8)
+        }
+        val close = Button(this).apply { text = "CLOSE GESTURE MODE"; setOnClickListener { finish() } }
+        root.addView(title)
+        root.addView(previewView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(status)
+        root.addView(detail)
+        root.addView(close)
+        setContentView(root)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            startCamera()
+        } else requestPermissions(arrayOf(Manifest.permission.CAMERA), 301)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 301 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) startCamera()
+        else if (requestCode == 301) status.text = "Camera permission nahi mili."
+    }
+
+    private fun startCamera() {
+        val providerFuture = ProcessCameraProvider.getInstance(this)
+        providerFuture.addListener({
+            val provider = providerFuture.get()
+            val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            val analysis = ImageAnalysis.Builder().setTargetResolution(Size(480, 360))
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+            analysis.setAnalyzer(cameraExecutor) { proxy -> analyzeFrame(proxy) }
+            try {
+                provider.unbindAll()
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
+                runOnUiThread { status.text = "Gesture mode active • Camera ready" }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Camera start nahi hui: " + (e.message ?: "error") }
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun analyzeFrame(proxy: androidx.camera.core.ImageProxy) {
+        val mediaImage = proxy.image
+        if (mediaImage == null) { proxy.close(); return }
+        val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
+        val faceTask = faceDetector.process(image)
+        val poseTask = poseDetector.process(image)
+        com.google.android.gms.tasks.Tasks.whenAllComplete(faceTask, poseTask).addOnCompleteListener(cameraExecutor) {
+            try {
+                val faces = if (faceTask.isSuccessful) faceTask.result ?: emptyList() else emptyList()
+                val pose = if (poseTask.isSuccessful) poseTask.result else null
+                var faceText = "Face: not detected"
+                var gesture = ""
+                if (faces.isNotEmpty()) {
+                    val face = faces[0]
+                    faceText = "Face detected • Head angle: ${face.headEulerAngleY.toInt()}°"
+                    if (face.headEulerAngleY > 20f) gesture = "Head turned LEFT"
+                    else if (face.headEulerAngleY < -20f) gesture = "Head turned RIGHT"
+                    val leftEye = face.leftEyeOpenProbability
+                    val rightEye = face.rightEyeOpenProbability
+                    if (leftEye != null && rightEye != null && leftEye < 0.25f && rightEye < 0.25f) gesture = "Both eyes blink detected"
+                }
+                var handText = "Hands: raise one hand in camera view"
+                if (pose != null) {
+                    val lw = pose.getPoseLandmark(PoseLandmark.LEFT_WRIST)
+                    val ls = pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER)
+                    val rw = pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST)
+                    val rs = pose.getPoseLandmark(PoseLandmark.RIGHT_SHOULDER)
+                    if (lw != null && ls != null && lw.position.y < ls.position.y - 30f) {
+                        gesture = "LEFT HAND RAISED"; handText = "Hand gesture detected"
+                    } else if (rw != null && rs != null && rw.position.y < rs.position.y - 30f) {
+                        gesture = "RIGHT HAND RAISED"; handText = "Hand gesture detected"
+                    }
+                }
+                val g = gesture
+                val f = faceText
+                val h = handText
+                runOnUiThread {
+                    detail.text = "$f\n$h"
+                    if (g.isNotEmpty()) {
+                        status.text = "Detected: $g"
+                        val now = System.currentTimeMillis()
+                        if (g != lastGesture || now - lastGestureAt > 2500L) {
+                            lastGesture = g
+                            lastGestureAt = now
+                        }
+                    } else status.text = "Gesture mode active • Show a gesture"
+                }
+            } catch (_: Exception) {
+                runOnUiThread { status.text = "Gesture processing error. Camera ko stable rakhein." }
+            } finally { proxy.close() }
+        }
+    }
+
+    override fun onDestroy() {
+        try { ProcessCameraProvider.getInstance(this).get().unbindAll() } catch (_: Exception) { }
+        faceDetector.close()
+        poseDetector.close()
+        cameraExecutor.shutdown()
+        super.onDestroy()
+    }
+}
