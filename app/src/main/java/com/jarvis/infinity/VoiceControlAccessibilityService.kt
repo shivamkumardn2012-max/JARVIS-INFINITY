@@ -30,6 +30,7 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("scroll down", "page down", "नीचे स्क्रॉल") -> scroll(true)
             command in listOf("scroll up", "page up", "ऊपर स्क्रॉल") -> scroll(false)
             command.startsWith("tap ") || command.startsWith("click ") -> clickText(command.substringAfter(" ").trim())
+            command == "tap center" -> tapCenter()
             command.startsWith("type ") -> typeText(raw.trim().substringAfter(" ").trim())
             command in listOf("swipe up", "swipe down", "swipe left", "swipe right") -> swipe(command)
             command in listOf("volume up", "increase volume", "turn volume up", "आवाज बढ़ाओ") -> adjustVolume(AudioManager.ADJUST_RAISE)
@@ -38,6 +39,16 @@ class VoiceControlAccessibilityService : AccessibilityService() {
             command in listOf("unmute", "आवाज चालू करो") -> adjustVolume(AudioManager.ADJUST_UNMUTE)
             else -> false
         }
+    }
+    private fun tapCenter(): Boolean {
+        if (Build.VERSION.SDK_INT < 24) return false
+        val w = resources.displayMetrics.widthPixels.toFloat()
+        val h = resources.displayMetrics.heightPixels.toFloat()
+        val path = Path().apply { moveTo(w * 0.5f, h * 0.5f) }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
+            .build()
+        return dispatchGesture(gesture, null, null)
     }
     private fun adjustVolume(direction: Int): Boolean {
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
