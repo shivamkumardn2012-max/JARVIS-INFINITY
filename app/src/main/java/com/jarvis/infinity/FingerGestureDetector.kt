@@ -14,6 +14,10 @@ data class FingerFrame(val gesture: String?, val indexX: Float, val indexY: Floa
 class FingerGestureDetector(context: Context) {
     private val appContext = context.applicationContext
     private var landmarker: HandLandmarker? = null
+    private var previousPalmX = -1f
+    private var previousWaveDirection = 0
+    private var waveDirectionChanges = 0
+    private var lastWaveAt = 0L
     private fun detector(): HandLandmarker {
         return landmarker ?: HandLandmarker.createFromOptions(appContext,
             HandLandmarker.HandLandmarkerOptions.builder()
@@ -30,7 +34,30 @@ class FingerGestureDetector(context: Context) {
             val rotation = ImageProcessingOptions.builder().setRotationDegrees(proxy.imageInfo.rotationDegrees).build()
             val points = detector().detect(mpImage, rotation).landmarks().firstOrNull() ?: return null
             if (points.size < 21) return null
-            FingerFrame(classify(points), points[8].x().coerceIn(0f, 1f), points[8].y().coerceIn(0f, 1f))
+            var gesture = classify(points)
+            val palmX = points[0].x()
+            if (gesture == "OPEN_HAND") {
+                if (previousPalmX >= 0f) {
+                    val delta = palmX - previousPalmX
+                    val direction = when { delta > 0.045f -> 1; delta < -0.045f -> -1; else -> 0 }
+                    if (direction != 0) {
+                        if (previousWaveDirection != 0 && direction != previousWaveDirection) waveDirectionChanges++
+                        previousWaveDirection = direction
+                        val now = System.currentTimeMillis()
+                        if (waveDirectionChanges >= 2 && now - lastWaveAt > 1800L) {
+                            gesture = "WAVE"
+                            lastWaveAt = now
+                            waveDirectionChanges = 0
+                        }
+                    }
+                }
+                previousPalmX = palmX
+            } else {
+                previousPalmX = -1f
+                previousWaveDirection = 0
+                waveDirectionChanges = 0
+            }
+            FingerFrame(gesture, points[8].x().coerceIn(0f, 1f), points[8].y().coerceIn(0f, 1f))
         } finally { bitmap.recycle() }
     }
     private fun classify(p: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>): String? {
