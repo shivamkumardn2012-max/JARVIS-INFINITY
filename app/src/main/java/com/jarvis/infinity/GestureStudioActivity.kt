@@ -31,7 +31,7 @@ class GestureStudioActivity : Activity() {
     private val choices = listOf(
         "Default", "Tap center", "Back", "Home", "Scroll up", "Scroll down",
         "Recent apps", "Notifications", "Quick settings", "Screenshot",
-        "Volume up", "Volume down", "Pause gestures", "Disable"
+        "Volume up", "Volume down", "Zoom in", "Zoom out", "Pause gestures", "Disable"
     )
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
