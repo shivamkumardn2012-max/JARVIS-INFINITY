@@ -32,7 +32,9 @@ class GestureStudioActivity : Activity() {
         "SMILE_FACE" to "Smile",
         "Both eyes blink detected" to "Both eyes blink",
         "Head turned LEFT" to "Head left",
-        "Head turned RIGHT" to "Head right"
+        "Head turned RIGHT" to "Head right",
+        "Head tilted UP" to "Head tilted up",
+        "Head tilted DOWN" to "Head tilted down"
     )
     private val choices = listOf(
         "Default", "Tap center", "Back", "Home", "Scroll up", "Scroll down",
