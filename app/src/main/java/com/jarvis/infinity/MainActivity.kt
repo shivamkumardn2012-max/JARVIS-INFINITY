@@ -16,6 +16,8 @@ import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -147,6 +149,10 @@ class MainActivity : Activity() {
             text = "ENABLE VOICE ACCESS CONTROL"
             setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "accessibility", "Accessibility control permission", "If you enable JARVIS Accessibility Service in Android Settings, it can inspect visible on-screen interface text and interactive controls to find items you ask it to tap or type into, and can perform navigation gestures such as Back, Home, scrolling and swipes. This may expose sensitive information currently visible on your screen to the service. This app does not intentionally send screen content to its AI servers. Enable it only if you understand and want these controls; you can turn it off in Android Accessibility settings.") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
         }
+        val customCommandsButton = Button(this).apply {
+            text = "⚙ MY CUSTOM VOICE COMMANDS"
+            setOnClickListener { showCustomCommandDialog() }
+        }
         val testButton = Button(this).apply {
             text = "🔊 TEST VOICE"
             setOnClickListener { speak("Namaste! JARVIS INFINITY ki voice kaam kar rahi hai.") }
@@ -184,6 +190,7 @@ class MainActivity : Activity() {
         layout.addView(studioButton)
         layout.addView(screenReadButton)
         layout.addView(accessibilityButton)
+        layout.addView(customCommandsButton)
         layout.addView(testButton)
         layout.addView(deviceStatusButton)
         layout.addView(emergencyStopButton)
@@ -291,6 +298,17 @@ class MainActivity : Activity() {
             val decrease = command.contains("down") || command.contains("decrease") || command.contains("कम") || command.contains("घटाओ")
             if (increase || decrease) { changeBrightness(increase); return }
         }
+        val customAction = getSharedPreferences("jarvis_custom_voice_commands", MODE_PRIVATE).getString(command, null)
+        if (!customAction.isNullOrBlank()) {
+            if (customAction == "brightness up") changeBrightness(true)
+            else if (customAction == "brightness down") changeBrightness(false)
+            else {
+                val done = VoiceControlAccessibilityService.instance?.performVoiceCommand(customAction) == true
+                output.text = if (done) "Custom command executed: $customAction" else "Custom command ke liye Accessibility permission ya supported action check karein."
+                speak(output.text.toString())
+            }
+            return
+        }
         val accessibilityHandled = VoiceControlAccessibilityService.instance?.performVoiceCommand(command)
         if (accessibilityHandled == true) {
             val confirmation = "Command execute kar di."
@@ -365,6 +383,45 @@ class MainActivity : Activity() {
         }
         output.text = reply
         speak(reply)
+    }
+
+    private fun showCustomCommandDialog() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 8, 20, 0) }
+        val phrase = EditText(this).apply { hint = "Your phrase, e.g. start focus mode" }
+        val actions = listOf("home", "back", "recent apps", "notifications", "quick settings", "screenshot", "scroll up", "scroll down", "swipe left", "swipe right", "volume up", "volume down", "media play/pause", "brightness up", "brightness down")
+        val spinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, actions) }
+        box.addView(TextView(this).apply { text = "Say this phrase:"; setTextColor(Color.DKGRAY) })
+        box.addView(phrase)
+        box.addView(TextView(this).apply { text = "Then perform:"; setTextColor(Color.DKGRAY) })
+        box.addView(spinner)
+        AlertDialog.Builder(this).setTitle("Create a custom voice command").setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val key = phrase.text.toString().trim().lowercase(Locale.ROOT)
+                if (key.length >= 3) {
+                    getSharedPreferences("jarvis_custom_voice_commands", MODE_PRIVATE).edit()
+                        .putString(key, spinner.selectedItem.toString()).apply()
+                    output.text = "Custom command saved: $key"
+                } else Toast.makeText(this, "Command phrase kam se kam 3 characters ka ho.", Toast.LENGTH_SHORT).show()
+            }.setNeutralButton("Manage / Delete") { _, _ -> showSavedCustomCommands() }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showSavedCustomCommands() {
+        val prefs = getSharedPreferences("jarvis_custom_voice_commands", MODE_PRIVATE)
+        val entries = prefs.all.keys.sorted()
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "Abhi koi custom command saved nahi hai.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("Saved custom commands")
+            .setItems(entries.toTypedArray()) { _, which ->
+                val key = entries[which]
+                AlertDialog.Builder(this).setMessage("Delete command: $key?")
+                    .setPositiveButton("Delete") { _, _ ->
+                        prefs.edit().remove(key).apply()
+                        output.text = "Custom command deleted."
+                    }.setNegativeButton("Cancel", null).show()
+            }.setNegativeButton("Close", null).show()
     }
 
     private fun changeBrightness(increase: Boolean) {
