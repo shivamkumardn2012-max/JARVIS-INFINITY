@@ -29,6 +29,8 @@ class GestureStudioActivity : Activity() {
         "THUMBS_UP" to "Thumbs up",
         "THUMBS_DOWN" to "Thumbs down",
         "WAVE" to "Wave hand",
+        "WAVE_RIGHT" to "Wave right (answer call)",
+        "WAVE_LEFT" to "Wave left (reject call)",
         "SMILE_FACE" to "Smile",
         "Both eyes blink detected" to "Both eyes blink",
         "Head turned LEFT" to "Head left",
