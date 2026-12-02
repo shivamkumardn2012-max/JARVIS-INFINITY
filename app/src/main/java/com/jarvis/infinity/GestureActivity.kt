@@ -231,6 +231,8 @@ class GestureActivity : ComponentActivity() {
                                 "THUMBS_UP" -> "volume up"
                                 "THUMBS_DOWN" -> "volume down"
                                 "WAVE" -> "notifications"
+                                "WAVE_RIGHT" -> "answer call"
+                                "WAVE_LEFT" -> "reject call"
                                 else -> ""
                             }
                             val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""
