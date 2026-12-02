@@ -137,7 +137,7 @@ class VoiceAssistantService : Service() {
                     listening = false
                     val phrases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
-                    if (heard.contains("hey jarvis") || heard.contains("hey drivers")) {
+                    if (heard.contains("hey jarvis")) {
                         openVoiceScreen()
                     } else {
                         scheduleRestart()
