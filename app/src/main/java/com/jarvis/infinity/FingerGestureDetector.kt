@@ -1,7 +1,6 @@
 package com.jarvis.infinity
 import android.content.Context
 import androidx.camera.core.ImageProxy
-import androidx.camera.core.toBitmap
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions
