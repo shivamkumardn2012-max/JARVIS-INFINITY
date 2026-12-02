@@ -172,6 +172,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     "THUMBS_UP" -> "volume up"
                     "THUMBS_DOWN" -> "volume down"
                     "WAVE" -> "notifications"
+                    "WAVE_RIGHT" -> "answer call"
+                    "WAVE_LEFT" -> "reject call"
                     else -> when {
                     blinkDetected -> GestureSettings.resolve(this, "Both eyes blink detected", "tap center")
                     gesture == "SMILE_FACE" -> GestureSettings.resolve(this, "SMILE_FACE", "tap center")
