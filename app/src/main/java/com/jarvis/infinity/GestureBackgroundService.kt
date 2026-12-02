@@ -46,6 +46,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
         PoseDetection.getClient(PoseDetectorOptions.Builder()
             .setDetectorMode(PoseDetectorOptions.STREAM_MODE).build())
     }
+    private val fingerDetector by lazy { FingerGestureDetector(this) }
     @Volatile private var lastAction = ""
     @Volatile private var lastActionAt = 0L
 
@@ -116,6 +117,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     private fun analyze(proxy: androidx.camera.core.ImageProxy) {
         val media = proxy.image
         if (media == null) { proxy.close(); return }
+        val fingerGesture = try { fingerDetector.detect(proxy) } catch (_: Exception) { null }
         val image = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
         val faceTask = faceDetector.process(image)
         val poseTask = poseDetector.process(image)
@@ -149,13 +151,25 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     stopSelf()
                     return@addOnCompleteListener
                 }
-                val action = when {
+                val action = when (fingerGesture) {
+                    "ONE_FINGER" -> "tap center"
+                    "TWO_FINGERS" -> "back"
+                    "THREE_FINGERS" -> "home"
+                    "FOUR_FINGERS" -> "scroll down"
+                    "OPEN_HAND" -> "scroll up"
+                    "FIST" -> "pause gestures"
+                    else -> when {
                     blinkDetected -> "tap center"
                     gesture == "LEFT HAND RAISED" -> "scroll up"
                     gesture == "RIGHT HAND RAISED" -> "scroll down"
                     gesture == "Head turned LEFT" -> "back"
                     gesture == "Head turned RIGHT" -> "recent apps"
                     else -> ""
+                    }
+                }
+                if (action == "pause gestures") {
+                    stopSelf()
+                    return@addOnCompleteListener
                 }
                 if (action.isNotEmpty()) {
                     val now = System.currentTimeMillis()
@@ -175,7 +189,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
 
     override fun onDestroy() {
         try { cameraProvider?.unbindAll() } catch (_: Exception) { }
-        try { faceDetector.close(); poseDetector.close() } catch (_: Exception) { }
+        try { faceDetector.close(); poseDetector.close(); fingerDetector.close() } catch (_: Exception) { }
         cameraExecutor.shutdown()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
