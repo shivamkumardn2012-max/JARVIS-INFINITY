@@ -105,6 +105,10 @@ class MainActivity : Activity() {
             text = "HAND + FACE GESTURE MODE"
             setOnClickListener { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) }
         }
+        val accessibilityButton = Button(this).apply {
+            text = "ENABLE VOICE ACCESS CONTROL"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
         val testButton = Button(this).apply {
             text = "🔊 TEST VOICE"
             setOnClickListener { speak("Namaste! JARVIS INFINITY ki voice kaam kar rahi hai.") }
@@ -124,6 +128,7 @@ class MainActivity : Activity() {
         layout.addView(input)
         layout.addView(executeButton)
         layout.addView(gestureButton)
+        layout.addView(accessibilityButton)
         layout.addView(testButton)
         layout.addView(stopButton)
         layout.addView(output)
@@ -217,6 +222,20 @@ class MainActivity : Activity() {
 
     private fun handleCommand(raw: String) {
         val command = raw.lowercase(Locale.ROOT)
+        val accessibilityHandled = VoiceControlAccessibilityService.instance?.performVoiceCommand(command)
+        if (accessibilityHandled == true) {
+            val confirmation = "Command execute kar di."
+            output.text = confirmation
+            speak(confirmation)
+            return
+        }
+        val accessibilityCommand = listOf("back", "go back", "पीछे जाओ", "home", "go home", "होम", "recent apps", "show recent apps", "notifications", "show notifications", "quick settings", "scroll down", "scroll up", "swipe up", "swipe down", "swipe left", "swipe right", "screenshot", "take screenshot", "lock screen", "tap ", "click ", "type ")
+        if (accessibilityCommand.any { command == it || (it.endsWith(" ") && command.startsWith(it)) }) {
+            val message = "Pehle ENABLE VOICE ACCESS CONTROL dabakar JARVIS Accessibility permission enable karein."
+            output.text = message
+            speak(message)
+            return
+        }
         val reply = when {
             command.contains("hey jarvis") -> "Ji, main sun raha hoon. Aap kya karna chahte hain?"
             command in listOf("hi", "hello", "hey", "नमस्ते", "हेलो") -> "Namaste! Main JARVIS INFINITY hoon. Aapki kya madad karun?"
