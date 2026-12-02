@@ -115,6 +115,19 @@ class MainActivity : Activity() {
             text = "HAND + FACE GESTURE MODE"
             setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "camera_gestures", "Camera & gesture processing", "Gesture mode uses the front camera to analyze face, head position, eye-blink signals and raised hands. The app uses on-device ML Kit analysis and does not intentionally upload camera frames. The camera may remain active while background gesture mode is running, with an Android foreground notification. You can stop it from its notification.") { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) } }
         }
+        val studioButton = Button(this).apply {
+            text = "🎛️ CUSTOM GESTURE STUDIO"
+            setOnClickListener { startActivity(Intent(this@MainActivity, GestureStudioActivity::class.java)) }
+        }
+        val screenReadButton = Button(this).apply {
+            text = "👁️ READ WHAT IS ON SCREEN"
+            setOnClickListener {
+                val summary = VoiceControlAccessibilityService.instance?.readVisibleScreen()
+                    ?: "Pehle ENABLE VOICE ACCESS CONTROL permission enable karein."
+                output.text = summary
+                speak(summary)
+            }
+        }
         val accessibilityButton = Button(this).apply {
             text = "ENABLE VOICE ACCESS CONTROL"
             setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "accessibility", "Accessibility control permission", "If you enable JARVIS Accessibility Service in Android Settings, it can inspect visible on-screen interface text and interactive controls to find items you ask it to tap or type into, and can perform navigation gestures such as Back, Home, scrolling and swipes. This may expose sensitive information currently visible on your screen to the service. This app does not intentionally send screen content to its AI servers. Enable it only if you understand and want these controls; you can turn it off in Android Accessibility settings.") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
