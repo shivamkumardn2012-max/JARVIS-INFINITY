@@ -198,6 +198,13 @@ class GestureActivity : ComponentActivity() {
                     if (g.isNotEmpty() || fingerGesture != null) {
                         status.text = "Detected: $g"
                         val now = System.currentTimeMillis()
+                        if (airMouseEnabled && fingerGesture == "ONE_FINGER" && fingerFrame != null) {
+                            updateAirMouse(fingerFrame.indexX, fingerFrame.indexY)
+                        } else {
+                            airMouseX = -1f
+                            airMouseY = -1f
+                            airMouseSince = 0L
+                        }
                         if (g != lastGesture || now - lastGestureAt > 2500L) {
                             lastGesture = g
                             lastGestureAt = now
@@ -208,6 +215,9 @@ class GestureActivity : ComponentActivity() {
                                 "FOUR_FINGERS" -> "scroll down"
                                 "OPEN_HAND" -> "scroll up"
                                 "FIST" -> "pause gestures"
+                                "PINCH" -> "tap center"
+                                "THUMBS_UP" -> "volume up"
+                                "THUMBS_DOWN" -> "volume down"
                                 else -> ""
                             }
                             val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""
