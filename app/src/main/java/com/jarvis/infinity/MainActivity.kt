@@ -1,10 +1,13 @@
 package com.jarvis.infinity
 
+import android.Manifest
 import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.graphics.Color
-import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.view.Gravity
@@ -12,24 +15,36 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
     private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private lateinit var output: TextView
+    private lateinit var input: EditText
+
+    companion object {
+        private const val REQUEST_MIC = 200
+        private const val REQUEST_SPEECH = 201
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val result = tts?.setLanguage(Locale("hi", "IN"))
-                if (result == TextToSpeech.LANG_MISSING_DATA ||
-                    result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    tts?.language = Locale.US
+                val hindi = tts?.setLanguage(Locale("hi", "IN"))
+                if (hindi == TextToSpeech.LANG_MISSING_DATA ||
+                    hindi == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.US)
                 }
+                ttsReady = true
+                speak("Namaste! Main JARVIS INFINITY hoon.")
+            } else {
+                Toast.makeText(this, "Text to speech engine start nahi hua. Phone ki Text-to-speech settings check karein.", Toast.LENGTH_LONG).show()
             }
         }
 
@@ -48,13 +63,13 @@ class MainActivity : Activity() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "Your Personal Assistant"
+            text = "Voice Assistant • Hindi / English"
             textSize = 16f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
 
-        val input = EditText(this).apply {
+        input = EditText(this).apply {
             hint = "Type a command..."
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
@@ -62,11 +77,16 @@ class MainActivity : Activity() {
         }
 
         output = TextView(this).apply {
-            text = "Hello! Main JARVIS hoon. Help likhkar supported commands dekho."
+            text = "Namaste! Main JARVIS hoon. Bolo ya command type karo."
             textSize = 16f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(8, 28, 8, 28)
+        }
+
+        val micButton = Button(this).apply {
+            text = "🎤 SPEAK TO JARVIS"
+            setOnClickListener { startVoiceInput() }
         }
 
         val button = Button(this).apply {
@@ -77,12 +97,67 @@ class MainActivity : Activity() {
             }
         }
 
+        val testVoiceButton = Button(this).apply {
+            text = "🔊 TEST VOICE"
+            setOnClickListener { speak("Namaste! JARVIS INFINITY ki voice kaam kar rahi hai.") }
+        }
+
         layout.addView(title)
         layout.addView(subtitle)
+        layout.addView(micButton)
         layout.addView(input)
         layout.addView(button)
+        layout.addView(testVoiceButton)
         layout.addView(output)
         setContentView(layout)
+    }
+
+    private fun startVoiceInput() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
+            return
+        }
+        launchSpeechRecognition()
+    }
+
+    private fun launchSpeechRecognition() {
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "JARVIS ko command boliye")
+            }
+            startActivityForResult(intent, REQUEST_SPEECH)
+        } catch (_: Exception) {
+            output.text = "Is device par voice recognition service available nahi hai."
+            speak("Voice recognition service available nahi hai.")
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_MIC) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                launchSpeechRecognition()
+            } else {
+                output.text = "Voice input ke liye microphone permission zaroori hai."
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Android, retained for broad device compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                input.setText(spoken)
+                handleCommand(spoken)
+            } else {
+                output.text = "Awaaz samajh nahi aayi. Dobara boliye."
+            }
+        }
     }
 
     private fun handleCommand(raw: String) {
@@ -146,7 +221,11 @@ class MainActivity : Activity() {
     }
 
     private fun speak(message: String) {
-        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+        if (ttsReady) {
+            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+        } else {
+            output.text = "$message\n\nVoice engine abhi ready nahi hai. TEST VOICE dabakar dobara try karein."
+        }
     }
 
     override fun onDestroy() {
