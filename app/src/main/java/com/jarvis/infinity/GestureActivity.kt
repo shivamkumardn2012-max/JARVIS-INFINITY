@@ -153,7 +153,8 @@ class GestureActivity : ComponentActivity() {
     private fun analyzeFrame(proxy: androidx.camera.core.ImageProxy) {
         val mediaImage = proxy.image
         if (mediaImage == null) { proxy.close(); return }
-        val fingerFrame = try { fingerDetector.detectFrame(proxy) } catch (_: Exception) { null }\n        val fingerGesture = fingerFrame?.gesture
+        val fingerFrame = try { fingerDetector.detectFrame(proxy) } catch (_: Exception) { null }
+        val fingerGesture = fingerFrame?.gesture
         val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
         val faceTask = faceDetector.process(image)
         val poseTask = poseDetector.process(image)
