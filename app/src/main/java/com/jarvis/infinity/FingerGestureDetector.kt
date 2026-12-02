@@ -20,6 +20,8 @@ class FingerGestureDetector(context: Context) {
     private var lastWaveAt = 0L
     private var previousTwoFingerX = -1f
     private var lastTwoFingerSwipeAt = 0L
+    private var previousPinchDistance = -1f
+    private var lastPinchGestureAt = 0L
     private var previousTwoFingerX = -1f
     private var lastTwoFingerSwipeAt = 0L
     private fun detector(): HandLandmarker {
@@ -38,7 +40,17 @@ class FingerGestureDetector(context: Context) {
             val rotation = ImageProcessingOptions.builder().setRotationDegrees(proxy.imageInfo.rotationDegrees).build()
             val points = detector().detect(mpImage, rotation).landmarks().firstOrNull() ?: return null
             if (points.size < 21) return null
+            val pinchDx = points[4].x() - points[8].x()
+            val pinchDy = points[4].y() - points[8].y()
+            val pinchDistance = kotlin.math.sqrt(pinchDx * pinchDx + pinchDy * pinchDy)
             var gesture = classify(points)
+            val pinchDelta = if (previousPinchDistance >= 0f) pinchDistance - previousPinchDistance else 0f
+            val pinchNow = System.currentTimeMillis()
+            if (pinchNow - lastPinchGestureAt > 700L && abs(pinchDelta) > 0.018f && pinchDistance < 0.18f) {
+                gesture = if (pinchDelta > 0f) "PINCH_OUT" else "PINCH_IN"
+                lastPinchGestureAt = pinchNow
+            }
+            previousPinchDistance = pinchDistance
             if (gesture == "TWO_FINGERS") {
                 val x = points[8].x()
                 val delta = if (previousTwoFingerX >= 0f) x - previousTwoFingerX else 0f
