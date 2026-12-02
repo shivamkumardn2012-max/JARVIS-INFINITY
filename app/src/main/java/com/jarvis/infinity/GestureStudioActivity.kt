@@ -21,7 +21,11 @@ class GestureStudioActivity : Activity() {
         "FIST" to "Fist",
         "PINCH" to "Pinch (thumb + index)",
         "THUMBS_UP" to "Thumbs up",
-        "THUMBS_DOWN" to "Thumbs down"
+        "THUMBS_DOWN" to "Thumbs down",
+        "SMILE_FACE" to "Smile",
+        "Both eyes blink detected" to "Both eyes blink",
+        "Head turned LEFT" to "Head left",
+        "Head turned RIGHT" to "Head right"
     )
     private val choices = listOf(
         "Default", "Tap center", "Back", "Home", "Scroll up", "Scroll down",
