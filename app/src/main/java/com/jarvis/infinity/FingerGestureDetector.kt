@@ -18,6 +18,8 @@ class FingerGestureDetector(context: Context) {
     private var previousWaveDirection = 0
     private var waveDirectionChanges = 0
     private var lastWaveAt = 0L
+    private var previousTwoFingerX = -1f
+    private var lastTwoFingerSwipeAt = 0L
     private fun detector(): HandLandmarker {
         return landmarker ?: HandLandmarker.createFromOptions(appContext,
             HandLandmarker.HandLandmarkerOptions.builder()
@@ -35,6 +37,18 @@ class FingerGestureDetector(context: Context) {
             val points = detector().detect(mpImage, rotation).landmarks().firstOrNull() ?: return null
             if (points.size < 21) return null
             var gesture = classify(points)
+            if (gesture == "TWO_FINGERS") {
+                val x = points[8].x()
+                val delta = if (previousTwoFingerX >= 0f) x - previousTwoFingerX else 0f
+                val now = System.currentTimeMillis()
+                if (abs(delta) > 0.085f && now - lastTwoFingerSwipeAt > 900L) {
+                    gesture = if (delta > 0f) "TWO_FINGER_SWIPE_RIGHT" else "TWO_FINGER_SWIPE_LEFT"
+                    lastTwoFingerSwipeAt = now
+                }
+                previousTwoFingerX = x
+            } else {
+                previousTwoFingerX = -1f
+            }
             val palmX = points[0].x()
             if (gesture == "OPEN_HAND") {
                 if (previousPalmX >= 0f) {
