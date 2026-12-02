@@ -147,13 +147,14 @@ class ChatActivity : Activity() {
     } catch (_: Exception) { null }
 
     private fun decrypt(value: String?): String = try {
-        if (value.isNullOrBlank()) return ""
-        val raw = Base64.decode(value, Base64.NO_WRAP)
-        val iv = raw.copyOfRange(0, 12)
-        val encrypted = raw.copyOfRange(12, raw.size)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-        String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        if (value.isNullOrBlank()) "" else {
+            val raw = Base64.decode(value, Base64.NO_WRAP)
+            val iv = raw.copyOfRange(0, 12)
+            val encrypted = raw.copyOfRange(12, raw.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        }
     } catch (_: Exception) { "" }
 
     private fun sendMessage() {
