@@ -22,6 +22,7 @@ class GestureStudioActivity : Activity() {
         "PINCH" to "Pinch (thumb + index)",
         "THUMBS_UP" to "Thumbs up",
         "THUMBS_DOWN" to "Thumbs down",
+        "WAVE" to "Wave hand",
         "SMILE_FACE" to "Smile",
         "Both eyes blink detected" to "Both eyes blink",
         "Head turned LEFT" to "Head left",
