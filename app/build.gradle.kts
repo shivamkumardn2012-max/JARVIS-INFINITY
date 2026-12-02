@@ -1,4 +1,6 @@
-import java.net.URL\n\nplugins {
+import java.net.URL
+
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
