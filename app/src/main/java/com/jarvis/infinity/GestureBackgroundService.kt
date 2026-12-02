@@ -1,0 +1,174 @@
+package com.jarvis.infinity
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.util.Size
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.pose.PoseDetection
+import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+import com.google.mlkit.vision.pose.PoseLandmark
+import java.util.concurrent.Executors
+
+class GestureBackgroundService : Service(), LifecycleOwner {
+    companion object {
+        const val ACTION_STOP = "com.jarvis.infinity.STOP_GESTURE_BACKGROUND"
+        private const val CHANNEL = "jarvis_background_gesture"
+        private const val NOTIFICATION_ID = 4201
+    }
+
+    private val lifecycleRegistry = LifecycleRegistry(this)
+    override val lifecycle: Lifecycle get() = lifecycleRegistry
+    private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private var cameraProvider: ProcessCameraProvider? = null
+    private val faceDetector by lazy {
+        FaceDetection.getClient(FaceDetectorOptions.Builder()
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL).build())
+    }
+    private val poseDetector by lazy {
+        PoseDetection.getClient(PoseDetectorOptions.Builder()
+            .setDetectorMode(PoseDetectorOptions.STREAM_MODE).build())
+    }
+    @Volatile private var lastAction = ""
+    @Volatile private var lastActionAt = 0L
+
+    override fun onCreate() {
+        super.onCreate()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        createChannel()
+        startAsForeground()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        startCameraAnalysis()
+        return START_STICKY
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(CHANNEL, "JARVIS background gestures", NotificationManager.IMPORTANCE_LOW)
+            channel.description = "Visible while camera-based hand and face gesture control is active"
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun startAsForeground() {
+        val stopIntent = Intent(this, GestureBackgroundService::class.java).setAction(ACTION_STOP)
+        val stopPending = PendingIntent.getService(this, 4202, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setContentTitle("JARVIS gesture control is active")
+            .setContentText("Camera is processing gestures on-device. Tap Stop to turn it off.")
+            .setOngoing(true)
+            .addAction(android.R.drawable.ic_media_pause, "Stop gestures", stopPending)
+            .build()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun startCameraAnalysis() {
+        val future = ProcessCameraProvider.getInstance(this)
+        future.addListener({
+            try {
+                val provider = future.get()
+                cameraProvider = provider
+                val analysis = ImageAnalysis.Builder()
+                    .setTargetResolution(Size(480, 360))
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+                analysis.setAnalyzer(cameraExecutor) { proxy -> analyze(proxy) }
+                provider.unbindAll()
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
+            } catch (_: Exception) {
+                stopSelf()
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun analyze(proxy: androidx.camera.core.ImageProxy) {
+        val media = proxy.image
+        if (media == null) { proxy.close(); return }
+        val image = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
+        val faceTask = faceDetector.process(image)
+        val poseTask = poseDetector.process(image)
+        com.google.android.gms.tasks.Tasks.whenAllComplete(faceTask, poseTask).addOnCompleteListener(cameraExecutor) {
+            try {
+                val faces = if (faceTask.isSuccessful) faceTask.result ?: emptyList() else emptyList()
+                val pose = if (poseTask.isSuccessful) poseTask.result else null
+                var gesture = ""
+                if (faces.isNotEmpty()) {
+                    val face = faces[0]
+                    if (face.headEulerAngleY > 25f) gesture = "Head turned LEFT"
+                    else if (face.headEulerAngleY < -25f) gesture = "Head turned RIGHT"
+                }
+                if (pose != null) {
+                    val lw = pose.getPoseLandmark(PoseLandmark.LEFT_WRIST)
+                    val ls = pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER)
+                    val rw = pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST)
+                    val rs = pose.getPoseLandmark(PoseLandmark.RIGHT_SHOULDER)
+                    if (lw != null && ls != null && lw.position.y < ls.position.y - 45f) gesture = "LEFT HAND RAISED"
+                    else if (rw != null && rs != null && rw.position.y < rs.position.y - 45f) gesture = "RIGHT HAND RAISED"
+                }
+                val action = when (gesture) {
+                    "LEFT HAND RAISED" -> "scroll up"
+                    "RIGHT HAND RAISED" -> "scroll down"
+                    "Head turned LEFT" -> "back"
+                    "Head turned RIGHT" -> "recent apps"
+                    else -> ""
+                }
+                if (action.isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    if (action != lastAction || now - lastActionAt > 2200L) {
+                        lastAction = action
+                        lastActionAt = now
+                        VoiceControlAccessibilityService.instance?.performVoiceCommand(action)
+                    }
+                }
+            } catch (_: Exception) {
+                // Ignore a single bad frame; the next camera frame will be analyzed.
+            } finally {
+                proxy.close()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        try { cameraProvider?.unbindAll() } catch (_: Exception) { }
+        try { faceDetector.close(); poseDetector.close() } catch (_: Exception) { }
+        cameraExecutor.shutdown()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
