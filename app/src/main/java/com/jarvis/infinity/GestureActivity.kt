@@ -151,6 +151,19 @@ class GestureActivity : ComponentActivity() {
                         if (g != lastGesture || now - lastGestureAt > 2500L) {
                             lastGesture = g
                             lastGestureAt = now
+                            val action = when (g) {
+                                "LEFT HAND RAISED" -> "scroll up"
+                                "RIGHT HAND RAISED" -> "scroll down"
+                                "Head turned LEFT" -> "back"
+                                "Head turned RIGHT" -> "recent apps"
+                                else -> ""
+                            }
+                            if (action.isNotEmpty()) {
+                                val service = VoiceControlAccessibilityService.instance
+                                val completed = service?.performVoiceCommand(action) == true
+                                status.text = if (completed) "Detected: $g • Action: $action"
+                                    else "Detected: $g • Enable Voice Access Control to run $action"
+                            }
                         }
                     } else status.text = "Gesture mode active • Show a gesture"
                 }
