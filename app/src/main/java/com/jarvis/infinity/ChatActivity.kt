@@ -269,7 +269,35 @@ class ChatActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 71 && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) { prompt.setText(spoken); sendMessage() }
+            if (!spoken.isNullOrBlank()) {
+                val command = spoken.trim()
+                val normalized = command.lowercase(Locale.ROOT)
+                val deviceCommandPrefixes = listOf(
+                    "back", "go back", "home", "go home", "go to home screen",
+                    "recent apps", "show recent apps", "open recent apps",
+                    "notifications", "show notifications", "open notifications",
+                    "quick settings", "open quick settings", "show quick settings",
+                    "lock screen", "lock phone", "screenshot", "take screenshot",
+                    "scroll down", "page down", "scroll up", "page up",
+                    "swipe up", "swipe down", "swipe left", "swipe right",
+                    "tap ", "click ", "type ", "volume up", "volume down",
+                    "increase volume", "decrease volume", "mute", "unmute"
+                )
+                val looksLikeDeviceCommand = deviceCommandPrefixes.any {
+                    normalized == it || (it.endsWith(" ") && normalized.startsWith(it))
+                }
+                if (looksLikeDeviceCommand) {
+                    val service = VoiceControlAccessibilityService.instance
+                    val executed = service?.performVoiceCommand(command) == true
+                    addMessage("JARVIS • DEVICE CONTROL",
+                        if (executed) "Command executed: $command"
+                        else "Command nahi chala. Check karein ki JARVIS Accessibility Service ON hai aur current screen us action ko support karti hai.",
+                        false)
+                } else {
+                    prompt.setText(command)
+                    sendMessage()
+                }
+            }
         }
     }
 
