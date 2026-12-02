@@ -261,7 +261,7 @@ class MainActivity : Activity() {
             speak(confirmation)
             return
         }
-        val accessibilityCommand = listOf("back", "go back", "पीछे जाओ", "home", "go home", "होम", "recent apps", "show recent apps", "notifications", "show notifications", "quick settings", "scroll down", "scroll up", "swipe up", "swipe down", "swipe left", "swipe right", "screenshot", "take screenshot", "lock screen", "tap ", "click ", "type ")
+        val accessibilityCommand = listOf("back", "go back", "पीछे जाओ", "home", "go home", "होम", "recent apps", "show recent apps", "notifications", "show notifications", "quick settings", "scroll down", "scroll up", "swipe up", "swipe down", "swipe left", "swipe right", "screenshot", "take screenshot", "lock screen", "zoom in", "zoom out", "tap ", "click ", "type ")
         if (accessibilityCommand.any { command == it || (it.endsWith(" ") && command.startsWith(it)) }) {
             val message = "Pehle ENABLE VOICE ACCESS CONTROL dabakar JARVIS Accessibility permission enable karein."
             output.text = message
