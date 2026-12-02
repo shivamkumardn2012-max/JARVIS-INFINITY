@@ -1,4 +1,5 @@
 package com.jarvis.infinity
+
 import android.content.Context
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.framework.image.BitmapImageBuilder
@@ -6,6 +7,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+import kotlin.math.abs
 
 data class FingerFrame(val gesture: String?, val indexX: Float, val indexY: Float)
 
@@ -33,13 +35,27 @@ class FingerGestureDetector(context: Context) {
     }
     private fun classify(p: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>): String? {
         if (p.size < 21) return null
-        val i=p[8].y()<p[6].y(); val m=p[12].y()<p[10].y()
-        val r=p[16].y()<p[14].y(); val y=p[20].y()<p[18].y()
-        val t=kotlin.math.abs(p[4].x()-p[2].x())>0.065f
-        val n=listOf(i,m,r,y,t).count { it }
-        return when { n==0->"FIST"; n==1&&i->"ONE_FINGER"; n==2&&i&&m->"TWO_FINGERS"
-            n==3&&i&&m&&r->"THREE_FINGERS"; n==4&&i&&m&&r&&y->"FOUR_FINGERS"
-            n>=5->"OPEN_HAND"; else->null }
+        val index = p[8].y() < p[6].y()
+        val middle = p[12].y() < p[10].y()
+        val ring = p[16].y() < p[14].y()
+        val pinky = p[20].y() < p[18].y()
+        val thumbExtended = abs(p[4].x() - p[2].x()) > 0.065f
+        val othersFolded = !index && !middle && !ring && !pinky
+        val pinch = kotlin.math.sqrt((p[4].x()-p[8].x())*(p[4].x()-p[8].x()) +
+            (p[4].y()-p[8].y())*(p[4].y()-p[8].y())) < 0.055f
+        if (pinch) return "PINCH"
+        if (othersFolded && thumbExtended && p[4].y() < p[3].y()) return "THUMBS_UP"
+        if (othersFolded && thumbExtended && p[4].y() > p[3].y()) return "THUMBS_DOWN"
+        val count = listOf(index, middle, ring, pinky, thumbExtended).count { it }
+        return when {
+            count == 0 -> "FIST"
+            count == 1 && index -> "ONE_FINGER"
+            count == 2 && index && middle -> "TWO_FINGERS"
+            count == 3 && index && middle && ring -> "THREE_FINGERS"
+            count == 4 && index && middle && ring && pinky -> "FOUR_FINGERS"
+            count >= 5 -> "OPEN_HAND"
+            else -> null
+        }
     }
-    fun close() { landmarker?.close(); landmarker=null }
+    fun close() { landmarker?.close(); landmarker = null }
 }
