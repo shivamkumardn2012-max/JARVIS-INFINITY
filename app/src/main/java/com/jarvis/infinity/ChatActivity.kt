@@ -44,6 +44,9 @@ class ChatActivity : Activity() {
         super.onCreate(savedInstanceState)
         buildChat()
         addMessage("JARVIS", "Namaste! Gemini aur ChatGPT dono modes available hain. Settings mein apni API key secure tarike se save karein. API usage par provider ke charges/limits lag sakte hain.", false)
+        if (intent.getBooleanExtra(MainActivity.EXTRA_START_VOICE, false)) {
+            window.decorView.post { startVoice() }
+        }
     }
 
     private fun buildChat() {
