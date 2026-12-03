@@ -24,12 +24,14 @@ import com.google.mlkit.vision.pose.PoseDetection
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
 import com.google.mlkit.vision.pose.PoseLandmark
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GestureActivity : ComponentActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var status: TextView
     private lateinit var detail: TextView
     private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private val frameInFlight = AtomicBoolean(false)
     private var lastGesture = ""
     private var lastGestureAt = 0L
     private var eyesWereClosed = false
@@ -155,13 +157,36 @@ class GestureActivity : ComponentActivity() {
     }
 
     private fun analyzeFrame(proxy: androidx.camera.core.ImageProxy) {
+        // Only keep one frame in ML processing at a time. This prevents camera-frame
+        // backlog and high CPU/memory use on slower tablets.
+        if (!frameInFlight.compareAndSet(false, true)) {
+            proxy.close()
+            return
+        }
         val mediaImage = proxy.image
-        if (mediaImage == null) { proxy.close(); return }
+        if (mediaImage == null) {
+            proxy.close()
+            frameInFlight.set(false)
+            return
+        }
         val fingerFrame = try { fingerDetector.detectFrame(proxy) } catch (_: Exception) { null }
         val fingerGesture = fingerFrame?.gesture
-        val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
-        val faceTask = faceDetector.process(image)
-        val poseTask = poseDetector.process(image)
+        val image = try { InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees) }
+            catch (_: Exception) {
+                proxy.close()
+                frameInFlight.set(false)
+                return
+            }
+        val faceTask = try { faceDetector.process(image) } catch (_: Exception) {
+            proxy.close()
+            frameInFlight.set(false)
+            return
+        }
+        val poseTask = try { poseDetector.process(image) } catch (_: Exception) {
+            proxy.close()
+            frameInFlight.set(false)
+            return
+        }
         com.google.android.gms.tasks.Tasks.whenAllComplete(faceTask, poseTask).addOnCompleteListener(cameraExecutor) {
             try {
                 val faces = if (faceTask.isSuccessful) faceTask.result ?: emptyList() else emptyList()
@@ -277,7 +302,7 @@ class GestureActivity : ComponentActivity() {
                 }
             } catch (_: Exception) {
                 runOnUiThread { status.text = "Gesture processing error. Camera ko stable rakhein." }
-            } finally { proxy.close() }
+            } finally { proxy.close(); frameInFlight.set(false) }
         }
     }
 
