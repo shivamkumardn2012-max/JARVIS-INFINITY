@@ -37,10 +37,14 @@ class VoiceAssistantService : Service() {
     companion object {
         private const val CHANNEL_ID = "jarvis_background_voice"
         private const val NOTIFICATION_ID = 4102
+        const val ACTION_RESUME_WAKE = "com.jarvis.infinity.RESUME_WAKE"
+        @Volatile var running: Boolean = false
+            private set
     }
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         createNotificationChannel()
         startAsForeground()
@@ -227,12 +231,19 @@ class VoiceAssistantService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!listening) startHotwordListening()
+        if (intent?.action == ACTION_RESUME_WAKE) {
+            wakeTriggered = false
+            stopRecognizer()
+            startHotwordListening()
+        } else if (!listening && !wakeTriggered) {
+            startHotwordListening()
+        }
         if (bubble == null) showFloatingButton()
         return START_STICKY
     }
 
     override fun onDestroy() {
+        running = false
         stopRecognizer()
         try { bubble?.let { windowManager.removeView(it) } } catch (_: Exception) { }
         bubble = null
