@@ -269,6 +269,9 @@ class MainActivity : Activity() {
             if (!spoken.isNullOrBlank()) {
                 input.setText(spoken)
                 handleCommand(spoken)
+                if (VoiceAssistantService.running) {
+                    startService(Intent(this, VoiceAssistantService::class.java).setAction(VoiceAssistantService.ACTION_RESUME_WAKE))
+                }
             } else output.text = "Awaaz samajh nahi aayi. Dobara boliye."
         }
     }
@@ -276,6 +279,9 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) {
+            window.decorView.post { startVoiceInput() }
+        }
     }
 
     private fun handleCommand(raw: String) {
