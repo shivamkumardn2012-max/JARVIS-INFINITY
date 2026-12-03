@@ -221,7 +221,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     "TWO_FINGER_SWIPE_RIGHT" -> "swipe right"
                     "THREE_FINGERS" -> "home"
                     "FOUR_FINGERS" -> "scroll down"
-                    "OPEN_HAND" -> "notifications"
+                    "OPEN_HAND" -> "resume gestures"
                     "HAND_SCROLL_UP" -> "scroll up"
                     "HAND_SCROLL_DOWN" -> "scroll down"
                     "FIST" -> "pause gestures"
@@ -250,12 +250,14 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                 val faceAction = if (faceDefault.isNotEmpty() && faceKey.isNotEmpty()) GestureSettings.resolve(this, faceKey, faceDefault) else ""
                 // A fist pauses gesture actions without killing the background service.
                 // An open palm resumes them.
-                if (fingerGesture == "FIST") gesturesPaused = true
-                if (fingerGesture == "OPEN_HAND") gesturesPaused = false
                 val action = if (fingerAction.isNotEmpty()) fingerAction else faceAction
-                if (action == "pause gestures") {
+                if (action == "pause gestures" || fingerGesture == "FIST") {
                     gesturesPaused = true
                     return@addOnCompleteListener
+                }
+                if (action == "resume gestures" || fingerGesture == "OPEN_HAND") {
+                    gesturesPaused = false
+                    if (action == "resume gestures") return@addOnCompleteListener
                 }
                 if (gesturesPaused) return@addOnCompleteListener
                 if (action.isNotEmpty()) {
