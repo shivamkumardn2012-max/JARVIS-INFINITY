@@ -167,7 +167,7 @@ class VoiceAssistantService : Service() {
     }
 
     private fun startHotwordListening() {
-        if (!SpeechRecognizer.isRecognitionAvailable(this) || listening) return
+        if (!SpeechRecognizer.isRecognitionAvailable(this) || listening || wakeTriggered) return
         try {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
             recognizer?.setRecognitionListener(object : RecognitionListener {
@@ -184,7 +184,8 @@ class VoiceAssistantService : Service() {
                     listening = false
                     val phrases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
-                    if (isWakePhrase(heard)) {
+                    if (isWakePhrase(heard) && !wakeTriggered) {
+                        wakeTriggered = true
                         openVoiceScreen()
                     } else {
                         scheduleRestart()
