@@ -160,14 +160,14 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     stopSelf()
                     return@addOnCompleteListener
                 }
-                val defaultAction = when (fingerGesture) {
+                val defaultFingerAction = when (fingerGesture) {
                     "ONE_FINGER" -> "tap center"
-                    "TWO_FINGERS" -> ""
+                    "TWO_FINGERS" -> "back"
                     "TWO_FINGER_SWIPE_LEFT" -> "swipe left"
                     "TWO_FINGER_SWIPE_RIGHT" -> "swipe right"
                     "THREE_FINGERS" -> "home"
                     "FOUR_FINGERS" -> "scroll down"
-                    "OPEN_HAND" -> ""
+                    "OPEN_HAND" -> "notifications"
                     "HAND_SCROLL_UP" -> "scroll up"
                     "HAND_SCROLL_DOWN" -> "scroll down"
                     "FIST" -> "pause gestures"
@@ -177,21 +177,24 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     "THUMBS_UP" -> "volume up"
                     "THUMBS_DOWN" -> "volume down"
                     "WAVE" -> "notifications"
-                    "WAVE_RIGHT" -> "answer call"
-                    "WAVE_LEFT" -> "reject call"
-                    else -> when {
-                    blinkDetected -> GestureSettings.resolve(this, "Both eyes blink detected", "tap center")
-                    gesture == "SMILE_FACE" -> GestureSettings.resolve(this, "SMILE_FACE", "tap center")
-                    gesture == "Head turned LEFT" -> GestureSettings.resolve(this, "Head turned LEFT", "back")
-                    gesture == "Head turned RIGHT" -> GestureSettings.resolve(this, "Head turned RIGHT", "recent apps")
-                    gesture == "Head tilted UP" -> GestureSettings.resolve(this, "Head tilted UP", "scroll up")
-                    gesture == "Head tilted DOWN" -> GestureSettings.resolve(this, "Head tilted DOWN", "scroll down")
+                    "WAVE_RIGHT", "WAVE_LEFT" -> ""
+                    else -> ""
+                }
+                val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this, fingerGesture, defaultFingerAction) else ""
+                val faceDefault = when {
+                    blinkDetected -> "tap center"
+                    gesture == "SMILE_FACE" -> "media play/pause"
+                    gesture == "Head turned LEFT" -> "back"
+                    gesture == "Head turned RIGHT" -> "recent apps"
+                    gesture == "Head tilted UP" -> "scroll up"
+                    gesture == "Head tilted DOWN" -> "scroll down"
                     gesture == "LEFT HAND RAISED" -> "scroll up"
                     gesture == "RIGHT HAND RAISED" -> "scroll down"
                     else -> ""
-                    }
                 }
-                val action = if (fingerGesture != null) GestureSettings.resolve(this, fingerGesture, defaultAction) else defaultAction
+                val faceKey = if (blinkDetected) "Both eyes blink detected" else gesture
+                val faceAction = if (faceDefault.isNotEmpty() && faceKey.isNotEmpty()) GestureSettings.resolve(this, faceKey, faceDefault) else ""
+                val action = if (fingerAction.isNotEmpty()) fingerAction else faceAction
                 if (action == "pause gestures") {
                     stopSelf()
                     return@addOnCompleteListener
