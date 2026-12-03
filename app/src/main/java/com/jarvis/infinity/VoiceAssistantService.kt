@@ -31,6 +31,7 @@ class VoiceAssistantService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private var bubble: TextView? = null
     private var listening = false
+    private var wakeTriggered = false
     private lateinit var windowManager: WindowManager
 
     companion object {
@@ -183,7 +184,7 @@ class VoiceAssistantService : Service() {
                     listening = false
                     val phrases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
-                    if (heard.contains("hey jarvis")) {
+                    if (isWakePhrase(heard)) {
                         openVoiceScreen()
                     } else {
                         scheduleRestart()
@@ -192,13 +193,13 @@ class VoiceAssistantService : Service() {
                 override fun onPartialResults(partialResults: android.os.Bundle?) {
                     val phrases = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
-                    if (heard.contains("hey jarvis")) openVoiceScreen()
+                    if (isWakePhrase(heard) && !wakeTriggered) { wakeTriggered = true; openVoiceScreen() }
                 }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) { }
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, getSharedPreferences("jarvis_voice", MODE_PRIVATE).getString("language", "en-IN") ?: "en-IN")
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
@@ -209,6 +210,8 @@ class VoiceAssistantService : Service() {
             scheduleRestart()
         }
     }
+
+    private fun isWakePhrase(heard: String): Boolean = listOf("hey jarvis", "हे जार्विस", "hey ja rvis", "hey jarvis ji").any { heard.contains(it) }
 
     private fun scheduleRestart() {
         handler.removeCallbacksAndMessages(null)
