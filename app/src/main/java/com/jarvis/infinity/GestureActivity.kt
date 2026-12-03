@@ -38,6 +38,7 @@ class GestureActivity : ComponentActivity() {
     private var eyesWereClosed = false
     private var eyesClosedAt = 0L
     private var backgroundStarted = false
+    private var gesturesPaused = false
     private var airMouseEnabled = false
     private var airMouseX = -1f
     private var airMouseY = -1f
@@ -263,7 +264,7 @@ class GestureActivity : ComponentActivity() {
                             "TWO_FINGER_SWIPE_RIGHT" -> "swipe right"
                             "THREE_FINGERS" -> "home"
                             "FOUR_FINGERS" -> "scroll down"
-                            "OPEN_HAND" -> "notifications"
+                            "OPEN_HAND" -> "resume gestures"
                             "HAND_SCROLL_UP" -> "scroll up"
                             "HAND_SCROLL_DOWN" -> "scroll down"
                             "FIST" -> "pause gestures"
@@ -296,9 +297,14 @@ class GestureActivity : ComponentActivity() {
                                 "RIGHT HAND RAISED" -> "scroll down"
                                 else -> ""
                             }
-                            if (action == "pause gestures" || g == "BOTH HANDS RAISED") {
-                                try { ProcessCameraProvider.getInstance(this@GestureActivity).get().unbindAll() } catch (_: Exception) { }
-                                status.text = "Gesture mode stopped • Pause gesture detected"
+                            if (action == "pause gestures" || fingerGesture == "FIST") {
+                                gesturesPaused = true
+                                status.text = "Gestures paused • Open palm to resume"
+                            } else if (action == "resume gestures" || fingerGesture == "OPEN_HAND") {
+                                gesturesPaused = false
+                                status.text = "Gestures resumed"
+                            } else if (gesturesPaused) {
+                                status.text = "Gestures paused • Open palm to resume"
                             } else if (action.isNotEmpty()) {
                                 val service = VoiceControlAccessibilityService.instance
                                 val completed = service?.performVoiceCommand(action) == true
