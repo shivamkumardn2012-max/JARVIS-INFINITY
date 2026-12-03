@@ -45,11 +45,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!intent.getBooleanExtra(EXTRA_SHOW_CONTROLS, false)) {
-            startActivity(Intent(this, ChatActivity::class.java).putExtra(EXTRA_START_VOICE, intent.getBooleanExtra(EXTRA_START_VOICE, false)))
-            finish()
-            return
-        }
         buildScreen()
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -126,10 +121,6 @@ class MainActivity : Activity() {
                 if (command.isNotEmpty()) handleCommand(command)
             }
         }
-        val chatButton = Button(this).apply {
-            text = "✨ GEMINI + CHATGPT AI CHAT"
-            setOnClickListener { startActivity(Intent(this@MainActivity, ChatActivity::class.java)) }
-        }
         val gestureButton = Button(this).apply {
             text = "HAND + FACE GESTURE MODE"
             setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "camera_gestures", "Camera & gesture processing", "Gesture mode uses the front camera to analyze face, head position, eye-blink signals and raised hands. The app uses on-device ML Kit analysis and does not intentionally upload camera frames. The camera may remain active while background gesture mode is running, with an Android foreground notification. You can stop it from its notification.") { startActivity(Intent(this@MainActivity, GestureActivity::class.java)) } }
@@ -187,7 +178,6 @@ class MainActivity : Activity() {
         layout.addView(micButton)
         layout.addView(input)
         layout.addView(executeButton)
-        layout.addView(chatButton)
         layout.addView(gestureButton)
         layout.addView(studioButton)
         layout.addView(screenReadButton)
@@ -286,11 +276,6 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!intent.getBooleanExtra(EXTRA_SHOW_CONTROLS, false)) {
-            startActivity(Intent(this, ChatActivity::class.java)
-                .putExtra(EXTRA_START_VOICE, intent.getBooleanExtra(EXTRA_START_VOICE, false)))
-            finish()
-        }
     }
 
     private fun handleCommand(raw: String) {
