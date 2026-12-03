@@ -22,6 +22,7 @@ import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -193,7 +194,15 @@ class MainActivity : Activity() {
         layout.addView(emergencyStopButton)
         layout.addView(stopButton)
         layout.addView(output)
-        setContentView(layout)
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            overScrollMode = android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(layout, ScrollView.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        setContentView(scrollView)
     }
 
     private fun enableBackgroundAssistant() {
