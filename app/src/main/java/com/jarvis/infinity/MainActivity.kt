@@ -95,6 +95,10 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(8, 22, 8, 22)
         }
+        val helpButton = Button(this).apply {
+            text = "❔ HELP & USER GUIDE • हिंदी / ENGLISH"
+            setOnClickListener { startActivity(Intent(this@MainActivity, HelpActivity::class.java)) }
+        }
         val enableButton = Button(this).apply {
             text = "ENABLE HEY JARVIS + FLOATING BUTTON"
             setOnClickListener { PrivacyDisclosure.requireConsent(this@MainActivity, "background_mic", "Microphone & Hey JARVIS", "When enabled, JARVIS keeps a foreground microphone service active to listen for the phrase Hey JARVIS. Audio is handled by the Android speech-recognition service; recognition may be processed by your device or its configured provider. A persistent notification is shown. You can stop listening using STOP BACKGROUND ASSISTANT.") { enableBackgroundAssistant() } }
@@ -173,6 +177,7 @@ class MainActivity : Activity() {
         }
         layout.addView(title)
         layout.addView(subtitle)
+        layout.addView(helpButton)
         layout.addView(enableButton)
         layout.addView(languageButton)
         layout.addView(micButton)
