@@ -216,41 +216,41 @@ class GestureActivity : ComponentActivity() {
                             airMouseY = -1f
                             airMouseSince = 0L
                         }
-                        val eventKey = if (fingerGesture != null) fingerGesture else g
+                        val defaultFingerAction = when (fingerGesture) {
+                            "ONE_FINGER" -> "tap center"
+                            "TWO_FINGERS" -> "back"
+                            "TWO_FINGER_SWIPE_LEFT" -> "swipe left"
+                            "TWO_FINGER_SWIPE_RIGHT" -> "swipe right"
+                            "THREE_FINGERS" -> "home"
+                            "FOUR_FINGERS" -> "scroll down"
+                            "OPEN_HAND" -> "notifications"
+                            "HAND_SCROLL_UP" -> "scroll up"
+                            "HAND_SCROLL_DOWN" -> "scroll down"
+                            "FIST" -> "pause gestures"
+                            "PINCH" -> "zoom in"
+                            "PINCH_IN" -> "zoom out"
+                            "PINCH_OUT" -> "zoom in"
+                            "THUMBS_UP" -> "volume up"
+                            "THUMBS_DOWN" -> "volume down"
+                            "WAVE" -> "notifications"
+                            "WAVE_RIGHT", "WAVE_LEFT" -> ""
+                            else -> ""
+                        }
+                        val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""
+                        val faceDefaultAction = when (g) {
+                            "Head turned LEFT" -> "back"
+                            "Head turned RIGHT" -> "recent apps"
+                            "Head tilted UP" -> "scroll up"
+                            "Head tilted DOWN" -> "scroll down"
+                            "Both eyes blink detected" -> "tap center"
+                            "SMILE_FACE" -> "media play/pause"
+                            else -> ""
+                        }
+                        val faceAction = if (faceDefaultAction.isNotEmpty()) GestureSettings.resolve(this@GestureActivity, g, faceDefaultAction) else ""
+                        val eventKey = if (fingerAction.isNotEmpty()) fingerGesture.orEmpty() else if (faceAction.isNotEmpty()) g else g
                         if (eventKey.isNotEmpty() && (eventKey != lastGesture || now - lastGestureAt > 1800L)) {
                             lastGesture = eventKey
                             lastGestureAt = now
-                            val defaultFingerAction = when (fingerGesture) {
-                                "ONE_FINGER" -> "tap center"
-                                "TWO_FINGERS" -> ""
-                                "TWO_FINGER_SWIPE_LEFT" -> "swipe left"
-                                "TWO_FINGER_SWIPE_RIGHT" -> "swipe right"
-                                "THREE_FINGERS" -> "home"
-                                "FOUR_FINGERS" -> "scroll down"
-                                "OPEN_HAND" -> ""
-                                "HAND_SCROLL_UP" -> "scroll up"
-                                "HAND_SCROLL_DOWN" -> "scroll down"
-                                "FIST" -> "pause gestures"
-                                "PINCH" -> "zoom in"
-                                "PINCH_IN" -> "zoom out"
-                                "PINCH_OUT" -> "zoom in"
-                                "THUMBS_UP" -> "volume up"
-                                "THUMBS_DOWN" -> "volume down"
-                                "WAVE" -> "notifications"
-                                "WAVE_RIGHT" -> "answer call"
-                                "WAVE_LEFT" -> "reject call"
-                                else -> ""
-                            }
-                            val fingerAction = if (fingerGesture != null) GestureSettings.resolve(this@GestureActivity, fingerGesture, defaultFingerAction) else ""
-                            val faceDefaultAction = when (g) {
-                                "Head turned LEFT" -> "back"
-                                "Head turned RIGHT" -> "recent apps"
-                                "Head tilted UP" -> "scroll up"
-                                "Head tilted DOWN" -> "scroll down"
-                                "Both eyes blink detected", "SMILE_FACE" -> "tap center"
-                                else -> ""
-                            }
-                            val faceAction = if (faceDefaultAction.isNotEmpty()) GestureSettings.resolve(this@GestureActivity, g, faceDefaultAction) else ""
                             val action = if (airMouseEnabled && fingerGesture == "ONE_FINGER") "" else if (fingerAction.isNotEmpty()) fingerAction else if (faceAction.isNotEmpty()) faceAction else when (g) {
                                 "LEFT HAND RAISED" -> "scroll up"
                                 "RIGHT HAND RAISED" -> "scroll down"
