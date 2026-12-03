@@ -105,10 +105,14 @@ class VoiceControlAccessibilityService : AccessibilityService() {
         return true
     }
     private fun scroll(forward: Boolean): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val node = findScrollable(root) ?: root
-        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-        return node.performAction(action)
+        val root = rootInActiveWindow
+        if (root != null) {
+            val node = findScrollable(root)
+            val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            if (node != null && node.performAction(action)) return true
+        }
+        // Some apps expose no scrollable accessibility node; use a screen swipe as fallback.
+        return swipe(if (forward) "swipe up" else "swipe down")
     }
     private fun findScrollable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         if (node.isScrollable) return node
@@ -150,7 +154,7 @@ class VoiceControlAccessibilityService : AccessibilityService() {
         }
         val path = Path().apply { moveTo(coords[0],coords[1]); lineTo(coords[2],coords[3]) }
         val gesture = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path,0,350)).build()
-        dispatchGesture(gesture,null,null); return true
+        return dispatchGesture(gesture, null, null)
     }
     override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
 }
