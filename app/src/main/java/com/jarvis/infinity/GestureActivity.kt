@@ -129,7 +129,7 @@ class GestureActivity : ComponentActivity() {
         root.addView(close)
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
-            addView(root, ScrollView.LayoutParams(
+            addView(root, android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ))
