@@ -33,6 +33,7 @@ class GestureActivity : ComponentActivity() {
     private var lastGesture = ""
     private var lastGestureAt = 0L
     private var eyesWereClosed = false
+    private var eyesClosedAt = 0L
     private var backgroundStarted = false
     private var airMouseEnabled = false
     private var airMouseX = -1f
@@ -178,7 +179,13 @@ class GestureActivity : ComponentActivity() {
                     val rightEye = face.rightEyeOpenProbability
                     if (leftEye != null && rightEye != null) {
                         val eyesClosedNow = leftEye < 0.22f && rightEye < 0.22f
-                        if (eyesClosedNow && !eyesWereClosed) gesture = "Both eyes blink detected"
+                        val eyeNow = System.currentTimeMillis()
+                        if (eyesClosedNow && !eyesWereClosed) eyesClosedAt = eyeNow
+                        if (!eyesClosedNow && eyesWereClosed && eyesClosedAt > 0L) {
+                            val closedFor = eyeNow - eyesClosedAt
+                            if (closedFor in 60L..500L) gesture = "Both eyes blink detected"
+                            eyesClosedAt = 0L
+                        }
                         eyesWereClosed = eyesClosedNow
                     }
                     val smile = face.smilingProbability
