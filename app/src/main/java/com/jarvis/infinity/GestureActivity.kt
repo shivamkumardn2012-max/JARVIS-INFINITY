@@ -33,6 +33,7 @@ class GestureActivity : ComponentActivity() {
     private lateinit var detail: TextView
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val frameInFlight = AtomicBoolean(false)
+    private var lastFrameAt = 0L
     private var lastGesture = ""
     private var lastGestureAt = 0L
     private var eyesWereClosed = false
@@ -166,8 +167,11 @@ class GestureActivity : ComponentActivity() {
     }
 
     private fun analyzeFrame(proxy: androidx.camera.core.ImageProxy) {
-        // Only keep one frame in ML processing at a time. This prevents camera-frame
-        // backlog and high CPU/memory use on slower tablets.
+        // Limit ML inference to about five frames/second to reduce heat, lag and memory pressure on entry-level tablets.
+        val frameNow = android.os.SystemClock.elapsedRealtime()
+        if (frameNow - lastFrameAt < 200L) { proxy.close(); return }
+        lastFrameAt = frameNow
+        // Only keep one frame in ML processing at a time; never build a camera-frame backlog.
         if (!frameInFlight.compareAndSet(false, true)) {
             proxy.close()
             return
@@ -235,7 +239,7 @@ class GestureActivity : ComponentActivity() {
                     bothHandsRaised = lw != null && ls != null && rw != null && rs != null &&
                         lw.position.y < ls.position.y - 30f && rw.position.y < rs.position.y - 30f
                     if (bothHandsRaised) {
-                        gesture = "BOTH HANDS RAISED"; handText = "Both hands raised • gesture mode stop"
+                        gesture = "BOTH HANDS RAISED"; handText = "Both hands raised • no action assigned"
                     } else if (lw != null && ls != null && lw.position.y < ls.position.y - 30f) {
                         gesture = "LEFT HAND RAISED"; handText = "Hand gesture detected"
                     } else if (rw != null && rs != null && rw.position.y < rs.position.y - 30f) {
