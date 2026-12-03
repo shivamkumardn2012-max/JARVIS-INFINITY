@@ -41,6 +41,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val frameInFlight = AtomicBoolean(false)
+    @Volatile private var lastFrameAt = 0L
     @Volatile private var cameraStarted = false
     private var cameraProvider: ProcessCameraProvider? = null
     private val faceDetector by lazy {
@@ -144,6 +145,10 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     }
 
     private fun analyze(proxy: androidx.camera.core.ImageProxy) {
+        // Cap inference near five frames/second to reduce CPU load and lag on low-memory tablets.
+        val frameNow = android.os.SystemClock.elapsedRealtime()
+        if (frameNow - lastFrameAt < 200L) { proxy.close(); return }
+        lastFrameAt = frameNow
         // Drop frames while ML Kit/MediaPipe is still processing the previous one.
         if (!frameInFlight.compareAndSet(false, true)) {
             proxy.close()
