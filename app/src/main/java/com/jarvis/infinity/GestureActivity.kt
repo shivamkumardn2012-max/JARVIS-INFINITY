@@ -32,6 +32,7 @@ class GestureActivity : ComponentActivity() {
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private var lastGesture = ""
     private var lastGestureAt = 0L
+    private var eyesWereClosed = false
     private var backgroundStarted = false
     private var airMouseEnabled = false
     private var airMouseX = -1f
@@ -175,9 +176,13 @@ class GestureActivity : ComponentActivity() {
                     else if (face.headEulerAngleX < -20f) gesture = "Head tilted UP"
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
-                    if (leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f) gesture = "Both eyes blink detected"
+                    if (leftEye != null && rightEye != null) {
+                        val eyesClosedNow = leftEye < 0.22f && rightEye < 0.22f
+                        if (eyesClosedNow && !eyesWereClosed) gesture = "Both eyes blink detected"
+                        eyesWereClosed = eyesClosedNow
+                    }
                     val smile = face.smilingProbability
-                    if (smile != null && smile > 0.90f) gesture = "SMILE_FACE"
+                    if (smile != null && smile > 0.78f) gesture = "SMILE_FACE"
                 }
                 var handText = fingerGesture?.let { "Finger gesture: $it" } ?: "Finger: show your hand clearly"
                 var bothHandsRaised = false
@@ -211,8 +216,9 @@ class GestureActivity : ComponentActivity() {
                             airMouseY = -1f
                             airMouseSince = 0L
                         }
-                        if (g != lastGesture || now - lastGestureAt > 2500L) {
-                            lastGesture = g
+                        val eventKey = if (fingerGesture != null) fingerGesture else g
+                        if (eventKey.isNotEmpty() && (eventKey != lastGesture || now - lastGestureAt > 1800L)) {
+                            lastGesture = eventKey
                             lastGestureAt = now
                             val defaultFingerAction = when (fingerGesture) {
                                 "ONE_FINGER" -> "tap center"
