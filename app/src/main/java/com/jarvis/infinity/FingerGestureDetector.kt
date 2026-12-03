@@ -100,15 +100,23 @@ class FingerGestureDetector(context: Context) {
     }
     private fun classify(p: List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark>): String? {
         if (p.size < 21) return null
-        val index = p[8].y() < p[6].y()
-        val middle = p[12].y() < p[10].y()
-        val ring = p[16].y() < p[14].y()
-        val pinky = p[20].y() < p[18].y()
-        val thumbExtended = abs(p[4].x() - p[2].x()) > 0.065f
+        fun distance(a: Int, b: Int): Float {
+            val dx = p[a].x() - p[b].x()
+            val dy = p[a].y() - p[b].y()
+            return kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        // Compare each fingertip with its own middle joint relative to the wrist.
+        // This is more tolerant of hand rotation than checking only vertical Y coordinates.
+        val wrist = 0
+        val index = distance(8, wrist) > distance(6, wrist) * 1.10f
+        val middle = distance(12, wrist) > distance(10, wrist) * 1.10f
+        val ring = distance(16, wrist) > distance(14, wrist) * 1.10f
+        val pinky = distance(20, wrist) > distance(18, wrist) * 1.10f
+        val thumbExtended = distance(4, wrist) > distance(3, wrist) * 1.12f
+        val palmScale = distance(0, 9).coerceAtLeast(0.01f)
+        val pinchDistance = distance(4, 8)
+        if (pinchDistance < palmScale * 0.42f) return "PINCH"
         val othersFolded = !index && !middle && !ring && !pinky
-        val pinch = kotlin.math.sqrt((p[4].x()-p[8].x())*(p[4].x()-p[8].x()) +
-            (p[4].y()-p[8].y())*(p[4].y()-p[8].y())) < 0.055f
-        if (pinch) return "PINCH"
         if (othersFolded && thumbExtended && p[4].y() < p[3].y()) return "THUMBS_UP"
         if (othersFolded && thumbExtended && p[4].y() > p[3].y()) return "THUMBS_DOWN"
         val count = listOf(index, middle, ring, pinky, thumbExtended).count { it }
@@ -118,7 +126,7 @@ class FingerGestureDetector(context: Context) {
             count == 2 && index && middle -> "TWO_FINGERS"
             count == 3 && index && middle && ring -> "THREE_FINGERS"
             count == 4 && index && middle && ring && pinky -> "FOUR_FINGERS"
-            count >= 5 -> "OPEN_HAND"
+            count == 5 -> "OPEN_HAND"
             else -> null
         }
     }
