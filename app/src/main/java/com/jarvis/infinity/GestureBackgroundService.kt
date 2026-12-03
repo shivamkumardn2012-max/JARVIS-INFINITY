@@ -49,6 +49,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     private val fingerDetector by lazy { FingerGestureDetector(this) }
     @Volatile private var lastAction = ""
     @Volatile private var lastActionAt = 0L
+    @Volatile private var eyesWereClosed = false
 
     override fun onCreate() {
         super.onCreate()
@@ -135,9 +136,13 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     else if (face.headEulerAngleX < -20f) gesture = "Head tilted UP"
                     val leftEye = face.leftEyeOpenProbability
                     val rightEye = face.rightEyeOpenProbability
-                    blinkDetected = leftEye != null && rightEye != null && leftEye < 0.20f && rightEye < 0.20f
+                    if (leftEye != null && rightEye != null) {
+                        val eyesClosedNow = leftEye < 0.22f && rightEye < 0.22f
+                        blinkDetected = eyesClosedNow && !eyesWereClosed
+                        eyesWereClosed = eyesClosedNow
+                    }
                     val smile = face.smilingProbability
-                    if (smile != null && smile > 0.90f) gesture = "SMILE_FACE"
+                    if (smile != null && smile > 0.78f) gesture = "SMILE_FACE"
                 }
                 var bothHandsRaised = false
                 if (pose != null) {
