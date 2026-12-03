@@ -32,6 +32,7 @@ class VoiceAssistantService : Service() {
     private var bubble: TextView? = null
     private var listening = false
     private var wakeTriggered = false
+    private var restartAttempts = 0
     private lateinit var windowManager: WindowManager
 
     companion object {
@@ -173,6 +174,10 @@ class VoiceAssistantService : Service() {
     private fun startHotwordListening() {
         if (!SpeechRecognizer.isRecognitionAvailable(this) || listening || wakeTriggered) return
         try {
+            // A recognizer instance is single-session on many Android speech providers.
+            // Dispose the previous instance before opening the next listening session.
+            try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
+            recognizer = null
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
             recognizer?.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: android.os.Bundle?) { }
@@ -189,16 +194,22 @@ class VoiceAssistantService : Service() {
                     val phrases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
                     if (isWakePhrase(heard) && !wakeTriggered) {
+                        restartAttempts = 0
                         wakeTriggered = true
                         openVoiceScreen()
                     } else {
+                        restartAttempts = 0
                         scheduleRestart()
                     }
                 }
                 override fun onPartialResults(partialResults: android.os.Bundle?) {
                     val phrases = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val heard = phrases?.firstOrNull()?.lowercase(Locale.ROOT).orEmpty()
-                    if (isWakePhrase(heard) && !wakeTriggered) { wakeTriggered = true; openVoiceScreen() }
+                    if (isWakePhrase(heard) && !wakeTriggered) {
+                        restartAttempts = 0
+                        wakeTriggered = true
+                        openVoiceScreen()
+                    }
                 }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) { }
             })
@@ -220,7 +231,14 @@ class VoiceAssistantService : Service() {
 
     private fun scheduleRestart() {
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ startHotwordListening() }, 1300)
+        listening = false
+        // Release the old recognizer before retrying; some Android speech services
+        // otherwise remain busy and silently reject the next startListening call.
+        try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
+        recognizer = null
+        restartAttempts = (restartAttempts + 1).coerceAtMost(4)
+        val delayMs = (1200L shl (restartAttempts - 1)).coerceAtMost(10000L)
+        handler.postDelayed({ startHotwordListening() }, delayMs)
     }
 
     private fun stopRecognizer() {
@@ -233,6 +251,7 @@ class VoiceAssistantService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_RESUME_WAKE) {
             wakeTriggered = false
+            restartAttempts = 0
             stopRecognizer()
             startHotwordListening()
         } else if (!listening && !wakeTriggered) {
