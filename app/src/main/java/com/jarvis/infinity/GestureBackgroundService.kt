@@ -54,6 +54,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     @Volatile private var lastActionAt = 0L
     @Volatile private var eyesWereClosed = false
     @Volatile private var eyesClosedAt = 0L
+    @Volatile private var gesturesPaused = false
 
     override fun onCreate() {
         super.onCreate()
@@ -191,10 +192,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     else if (lw != null && ls != null && lw.position.y < ls.position.y - 45f) gesture = "LEFT HAND RAISED"
                     else if (rw != null && rs != null && rw.position.y < rs.position.y - 45f) gesture = "RIGHT HAND RAISED"
                 }
-                if (bothHandsRaised) {
-                    stopSelf()
-                    return@addOnCompleteListener
-                }
+                // Raising both hands is not a stop command; keep the camera service alive.
+                // The user can stop background gestures explicitly from its notification.
                 val defaultFingerAction = when (fingerGesture) {
                     "ONE_FINGER" -> "tap center"
                     "TWO_FINGERS" -> "back"
@@ -229,11 +228,16 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                 }
                 val faceKey = if (blinkDetected) "Both eyes blink detected" else gesture
                 val faceAction = if (faceDefault.isNotEmpty() && faceKey.isNotEmpty()) GestureSettings.resolve(this, faceKey, faceDefault) else ""
+                // A fist pauses gesture actions without killing the background service.
+                // An open palm resumes them.
+                if (fingerGesture == "FIST") gesturesPaused = true
+                if (fingerGesture == "OPEN_HAND") gesturesPaused = false
                 val action = if (fingerAction.isNotEmpty()) fingerAction else faceAction
                 if (action == "pause gestures") {
-                    stopSelf()
+                    gesturesPaused = true
                     return@addOnCompleteListener
                 }
+                if (gesturesPaused) return@addOnCompleteListener
                 if (action.isNotEmpty()) {
                     val now = System.currentTimeMillis()
                     if (action != lastAction || now - lastActionAt > 2200L) {
