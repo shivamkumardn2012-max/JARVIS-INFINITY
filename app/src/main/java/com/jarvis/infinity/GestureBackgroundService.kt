@@ -50,6 +50,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     @Volatile private var lastAction = ""
     @Volatile private var lastActionAt = 0L
     @Volatile private var eyesWereClosed = false
+    @Volatile private var eyesClosedAt = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -138,7 +139,13 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                     val rightEye = face.rightEyeOpenProbability
                     if (leftEye != null && rightEye != null) {
                         val eyesClosedNow = leftEye < 0.22f && rightEye < 0.22f
-                        blinkDetected = eyesClosedNow && !eyesWereClosed
+                        val eyeNow = System.currentTimeMillis()
+                        if (eyesClosedNow && !eyesWereClosed) eyesClosedAt = eyeNow
+                        if (!eyesClosedNow && eyesWereClosed && eyesClosedAt > 0L) {
+                            val closedFor = eyeNow - eyesClosedAt
+                            blinkDetected = closedFor in 60L..500L
+                            eyesClosedAt = 0L
+                        }
                         eyesWereClosed = eyesClosedNow
                     }
                     val smile = face.smilingProbability
