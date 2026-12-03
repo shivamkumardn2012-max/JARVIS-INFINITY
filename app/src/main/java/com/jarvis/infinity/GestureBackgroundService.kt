@@ -25,6 +25,7 @@ import com.google.mlkit.vision.pose.PoseDetection
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
 import com.google.mlkit.vision.pose.PoseLandmark
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GestureBackgroundService : Service(), LifecycleOwner {
     companion object {
@@ -36,6 +37,8 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     private val lifecycleRegistry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private val frameInFlight = AtomicBoolean(false)
+    @Volatile private var cameraStarted = false
     private var cameraProvider: ProcessCameraProvider? = null
     private val faceDetector by lazy {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
@@ -65,7 +68,10 @@ class GestureBackgroundService : Service(), LifecycleOwner {
             return START_NOT_STICKY
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        startCameraAnalysis()
+        if (!cameraStarted) {
+            cameraStarted = true
+            startCameraAnalysis()
+        }
         return START_STICKY
     }
 
@@ -117,12 +123,34 @@ class GestureBackgroundService : Service(), LifecycleOwner {
     }
 
     private fun analyze(proxy: androidx.camera.core.ImageProxy) {
+        // Drop frames while ML Kit/MediaPipe is still processing the previous one.
+        if (!frameInFlight.compareAndSet(false, true)) {
+            proxy.close()
+            return
+        }
         val media = proxy.image
-        if (media == null) { proxy.close(); return }
+        if (media == null) {
+            proxy.close()
+            frameInFlight.set(false)
+            return
+        }
         val fingerGesture = try { fingerDetector.detect(proxy) } catch (_: Exception) { null }
-        val image = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
-        val faceTask = faceDetector.process(image)
-        val poseTask = poseDetector.process(image)
+        val image = try { InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees) }
+            catch (_: Exception) {
+                proxy.close()
+                frameInFlight.set(false)
+                return
+            }
+        val faceTask = try { faceDetector.process(image) } catch (_: Exception) {
+            proxy.close()
+            frameInFlight.set(false)
+            return
+        }
+        val poseTask = try { poseDetector.process(image) } catch (_: Exception) {
+            proxy.close()
+            frameInFlight.set(false)
+            return
+        }
         com.google.android.gms.tasks.Tasks.whenAllComplete(faceTask, poseTask).addOnCompleteListener(cameraExecutor) {
             try {
                 val faces = if (faceTask.isSuccessful) faceTask.result ?: emptyList() else emptyList()
@@ -218,6 +246,7 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                 // Ignore a single bad frame; the next camera frame will be analyzed.
             } finally {
                 proxy.close()
+                frameInFlight.set(false)
             }
         }
     }
