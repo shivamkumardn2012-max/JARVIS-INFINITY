@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Size
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Button
 import androidx.camera.core.CameraSelector
@@ -119,14 +120,21 @@ class GestureActivity : ComponentActivity() {
         }
         val close = Button(this).apply { text = "CLOSE GESTURE MODE"; setOnClickListener { finish() } }
         root.addView(title)
-        root.addView(previewView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(previewView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (240 * resources.displayMetrics.density).toInt()))
         root.addView(status)
         root.addView(detail)
         root.addView(airMouse)
         root.addView(studio)
         root.addView(background)
         root.addView(close)
-        setContentView(root)
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            addView(root, ScrollView.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        setContentView(scrollView)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startCamera()
         } else requestPermissions(arrayOf(Manifest.permission.CAMERA), 301)
