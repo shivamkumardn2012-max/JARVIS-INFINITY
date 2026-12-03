@@ -59,7 +59,8 @@ class HelpActivity : Activity() {
             "Head tilted UP/DOWN — Scroll up/down.\n" +
             "Both eyes blink — Tap center.\n" +
             "Smile — Media play/pause.\n" +
-            "Face/eye detection के लिए चेहरा camera में साफ दिखना चाहिए, रोशनी ठीक होनी चाहिए और camera स्थिर रखें। फिलहाल अलग-अलग left/right wink का दावा नहीं है।")
+            "Face/eye detection के लिए चेहरा camera में साफ दिखना चाहिए, रोशनी ठीक होनी चाहिए और camera स्थिर रखें। फिलहाल अलग-अलग left/right wink का दावा नहीं है।\n" +
+            "Gesture pause/resume: Fist से gesture actions pause होते हैं; Open palm से फिर चालू होते हैं। Background mode में भी यही व्यवहार है। दोनों हाथ उठाने से service बंद नहीं होती।")
         addSection(root, "कस्टम कंट्रोल | CUSTOM CONTROLS",
             "CUSTOM GESTURE STUDIO में हर listed gesture के सामने अलग action चुना जा सकता है। Default चुनने पर app का default action लागू होता है; Disable चुनने पर उस gesture का action बंद होता है। Save दबाना न भूलें।\n" +
             "MY CUSTOM VOICE COMMANDS से अपनी phrase के साथ उपलब्ध actions की automation बना सकते हैं।")
@@ -67,6 +68,23 @@ class HelpActivity : Activity() {
             "Hey JARVIS background listening के लिए foreground notification दिख सकती है। Floating button/voice wake feature Android version, battery settings और manufacturer restrictions से प्रभावित हो सकता है।\n" +
             "STOP BACKGROUND ASSISTANT केवल voice listening बंद करता है। EMERGENCY STOP • ALL BACKGROUND MODES voice और camera gesture background services दोनों बंद करता है।\n" +
             "Android किसी दूसरे app को force-stop करने की अनुमति सामान्य apps को नहीं देता। JARVIS app को Home पर भेज सकता है, लेकिन उसे force-close नहीं कर सकता।")
+        addSection(root, "नए सुधार | LATEST IMPROVEMENTS",
+            "• Camera frame processing लगभग 5 frames/second तक सीमित किया गया है, ताकि कम क्षमता वाले tablet पर CPU load, heat और lag कम हो। यह performance सुधार है; हर device पर lag खत्म होने की गारंटी नहीं।\n" +
+            "• एक समय में एक ही camera frame ML processing में जाता है; बाकी frames छोड़ दिए जाते हैं ताकि backlog न बने।\n" +
+            "• Scroll command पहले app के scrollable accessibility control को चलाने की कोशिश करती है; उपलब्ध न होने पर screen swipe fallback होता है।\n" +
+            "• Gesture action की सफलता अब Android के actual gesture-dispatch result से जाँची जाती है; command accept न हो तो success नहीं दिखना चाहिए।\n" +
+            "• Background camera permission missing हो या camera start fail हो, तो notification में कारण दिखाने की कोशिश होती है।\n" +
+            "• Gesture camera pause करने पर service बंद नहीं होती; Fist pause और Open palm resume करता है। Background gestures को notification के Stop action से बंद किया जा सकता है।\n" +
+            "• Main screen और Gesture screen में vertical scrolling जोड़ी गई है; camera preview की height कम की गई है ताकि नीचे के buttons तक पहुँचा जा सके।");
+
+        addSection(root, "क्या हटाया / क्या उपलब्ध नहीं है | REMOVED & LIMITATIONS",
+            "• Gemini/ChatGPT chat screen और उससे जुड़ा ChatActivity entry point हटाया गया है। इसलिए इस build में ChatGPT/Gemini जैसा AI chat panel या API-key based chat feature शामिल नहीं है।\n" +
+            "• अलग-अलग left wink/right wink actions अभी implemented नहीं हैं; फिलहाल completed both-eyes blink detect होता है।\n" +
+            "• Wave-left और wave-right के लिए default action assign नहीं है।\n" +
+            "• Android की सामान्य app permissions से किसी दूसरे app को force-stop नहीं किया जा सकता। Close app command JARVIS को Home screen पर भेजती है; target app background में रह सकता है।\n" +
+            "• Hey JARVIS wake detection Android speech-recognition service पर निर्भर है; यह dedicated always-on hotword chip जैसा नहीं है और Android/battery restrictions से रुक सकता है।\n" +
+            "• Gesture/voice actions हर app में काम करने की गारंटी नहीं: कुछ apps accessibility nodes या gestures block/limit करते हैं। Camera-based background mode के लिए foreground notification और camera permission जरूरी हैं।");
+
         addSection(root, "समस्या ठीक करें | TROUBLESHOOTING",
             "Voice नहीं सुन रहा: microphone permission जाँचें, Voice language चुनें, mic button से test करें और Android speech recognition service उपलब्ध रखें।\n" +
             "दूसरे app में tap/scroll नहीं: Accessibility settings में JARVIS INFINITY service ON है या नहीं जाँचें।\n" +
