@@ -1,5 +1,8 @@
 package com.jarvis.infinity
 
+import android.Manifest
+import android.content.pm.PackageManager
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -70,6 +73,11 @@ class GestureBackgroundService : Service(), LifecycleOwner {
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         if (!cameraStarted) {
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                updateStatusNotification("Camera permission missing. Open JARVIS and grant Camera permission.")
+                stopSelf()
+                return START_NOT_STICKY
+            }
             cameraStarted = true
             startCameraAnalysis()
         }
@@ -104,6 +112,17 @@ class GestureBackgroundService : Service(), LifecycleOwner {
         }
     }
 
+    private fun updateStatusNotification(message: String) {
+        val notification = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setContentTitle("JARVIS gesture control")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setOngoing(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
+    }
+
     private fun startCameraAnalysis() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
@@ -117,8 +136,9 @@ class GestureBackgroundService : Service(), LifecycleOwner {
                 analysis.setAnalyzer(cameraExecutor) { proxy -> analyze(proxy) }
                 provider.unbindAll()
                 provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
-            } catch (_: Exception) {
-                stopSelf()
+            } catch (error: Exception) {
+                cameraStarted = false
+                updateStatusNotification("Camera could not start: " + (error.message ?: "unknown error") + ". Reopen Gesture Mode.")
             }
         }, ContextCompat.getMainExecutor(this))
     }
