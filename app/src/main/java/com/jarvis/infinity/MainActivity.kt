@@ -197,7 +197,7 @@ class MainActivity : Activity() {
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
             overScrollMode = android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            addView(layout, ScrollView.LayoutParams(
+            addView(layout, android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ))
